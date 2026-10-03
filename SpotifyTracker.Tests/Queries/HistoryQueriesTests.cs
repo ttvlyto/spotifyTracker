@@ -62,6 +62,20 @@ public class HistoryQueriesTests(PostgresFixture pg)
     }
 
     [Fact]
+    public async Task Paging_back_from_page_three_returns_page_two_in_order()
+    {
+        var first = await Page(All(), size: 10);
+        var second = await Page(All(), before: first.Plays[^1].PlayedAtUtc, size: 10);
+        var third = await Page(All(), before: second.Plays[^1].PlayedAtUtc, size: 10);
+
+        var back = await Page(All(), after: third.Plays[0].PlayedAtUtc, size: 10);
+
+        Assert.Equal(second.Plays.Select(p => p.PlayedAtUtc), back.Plays.Select(p => p.PlayedAtUtc));
+        Assert.True(back.HasNewer);
+        Assert.True(back.HasOlder);
+    }
+
+    [Fact]
     public async Task A_cursor_past_the_end_gives_an_empty_page_that_can_go_newer()
     {
         var page = await Page(All(), before: new DateTime(2000, 1, 1, 0, 0, 0, DateTimeKind.Utc));
