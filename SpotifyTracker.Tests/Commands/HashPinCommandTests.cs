@@ -13,6 +13,12 @@ public class HashPinCommandTests
     }
 
     [Fact]
+    public void Extra_arguments_are_rejected()
+    {
+        Assert.Equal(2, HashPinCommand.Run(["hash-pin", "x"]));
+    }
+
+    [Fact]
     public void Matching_valid_pins_print_a_verifiable_hash_and_the_command()
     {
         var output = new StringWriter();

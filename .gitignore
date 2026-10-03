@@ -8,3 +8,6 @@ obj/
 *.sql.gz
 # kept local-only; secrets live in user secrets
 appsettings.Development.json
+# may hold PIN hashes
+appsettings.Production.json
+appsettings.Local*.json

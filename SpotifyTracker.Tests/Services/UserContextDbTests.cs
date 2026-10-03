@@ -18,7 +18,7 @@ public class UserContextDbTests(PostgresFixture pg)
     }
 
     private static ClaimsPrincipal SignedIn(Guid userId) =>
-        ProfileClaims.CreatePrincipal(new Profile(userId, "ignored", "Ignored"));
+        ProfileClaims.CreatePrincipal(new Profile(userId, "ignored", "Ignored"), "test");
 
     [Fact]
     public async Task Loads_the_signed_in_user_and_their_timezone()

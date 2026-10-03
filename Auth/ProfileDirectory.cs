@@ -38,7 +38,8 @@ public sealed class ProfileDirectory(UserQueries users, IConfiguration configura
             WarnOnce($"user:{missing}", "Profile {SpotifyId} has no matching user in the database; it is hidden", missing);
 
         return found.Select(ToProfile)
-            .OrderBy(p => p.DisplayName, StringComparer.CurrentCultureIgnoreCase)
+            .OrderBy(p => p.DisplayName, StringComparer.OrdinalIgnoreCase)
+            .ThenBy(p => p.SpotifyId, StringComparer.Ordinal)
             .ToList();
     }
 

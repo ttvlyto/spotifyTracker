@@ -1,3 +1,4 @@
+using System.Security.Claims;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using SpotifyTracker.Data;
@@ -23,10 +24,16 @@ public sealed class SessionValidator(ProfileDirectory profiles, ILogger<SessionV
             return;
         }
 
-        if (profile is null)
+        if (profile is null || !PinUnchanged(context.Principal, profile))
         {
             context.RejectPrincipal();
             await context.HttpContext.SignOutAsync(ProfileClaims.Scheme);
         }
     }
+
+    // A cookie issued before the PIN hash changed (or without a fingerprint) is no longer valid.
+    private bool PinUnchanged(ClaimsPrincipal? principal, Profile profile) =>
+        ProfileClaims.GetPinFingerprint(principal) is { } issued
+        && profiles.PinHashFor(profile.SpotifyId) is { } hash
+        && issued == ProfileClaims.Fingerprint(hash);
 }

@@ -110,6 +110,10 @@ public class PlayQueriesTests(PostgresFixture pg)
         Assert.Empty(await Plays.GetPossibleGapsAsync(Seed.FreshUserId));
 
     [Fact]
+    public async Task A_new_users_full_first_poll_is_not_a_gap_within_a_range() =>
+        Assert.Empty(await Plays.GetPossibleGapsAsync(Seed.FreshUserId, TimeRange.Month(2026, 9, La)));
+
+    [Fact]
     public async Task A_user_with_no_plays_has_no_gaps() =>
         Assert.Empty(await Plays.GetPossibleGapsAsync(Seed.QuietUserId));
 }

@@ -36,25 +36,27 @@ public sealed class PlayQueries(Db db)
          LIMIT @limit
         """;
 
+    private const string AfterFirstPoll = "AND p.inserted_at > (SELECT min(f.inserted_at) FROM plays f WHERE f.user_id = @userId)";
+
     // Plays from one poll share inserted_at; a full batch means the window overflowed.
     // A user's first poll is skipped: a full first window means "new user", not lost plays.
-    private const string PossibleGapsSql = """
+    private const string PossibleGapsSql = $"""
         SELECT min(p.played_at) AS BeforeUtc,
                p.inserted_at    AS DetectedAtUtc
           FROM plays p
          WHERE p.user_id = @userId
-           AND p.inserted_at > (SELECT min(f.inserted_at) FROM plays f WHERE f.user_id = @userId)
+           {AfterFirstPoll}
          GROUP BY p.inserted_at
         HAVING count(*) >= @fullBatch
          ORDER BY BeforeUtc DESC
         """;
 
-    private const string PossibleGapsInRangeSql = """
+    private const string PossibleGapsInRangeSql = $"""
         SELECT min(p.played_at) AS BeforeUtc,
                p.inserted_at    AS DetectedAtUtc
           FROM plays p
          WHERE p.user_id = @userId
-           AND p.inserted_at > (SELECT min(f.inserted_at) FROM plays f WHERE f.user_id = @userId)
+           {AfterFirstPoll}
          GROUP BY p.inserted_at
         HAVING count(*) >= @fullBatch
            AND min(p.played_at) >= @startUtc

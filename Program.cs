@@ -9,8 +9,8 @@ using SpotifyTracker.Data;
 using SpotifyTracker.Queries;
 using SpotifyTracker.Services;
 
-if (args is ["hash-pin"])
-    return HashPinCommand.Run();
+if (args is ["hash-pin", ..])
+    return HashPinCommand.Run(args);
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -72,7 +72,7 @@ app.MapPost("/logout", async (HttpContext context) =>
     {
         // The antiforgery middleware only records the verdict; a plain handler must enforce it.
         // The body keeps the status-code-pages re-execute from replaying this POST against the not-found page.
-        if (context.Features.Get<IAntiforgeryValidationFeature>() is { IsValid: false })
+        if (context.Features.Get<IAntiforgeryValidationFeature>() is not { IsValid: true })
             return Results.Text("Invalid antiforgery token.", statusCode: StatusCodes.Status400BadRequest);
 
         await context.SignOutAsync(ProfileClaims.Scheme);

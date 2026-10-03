@@ -6,7 +6,15 @@ namespace SpotifyTracker.Commands;
 // `dotnet run -- hash-pin`: asks for a PIN twice (not echoed) and prints its hash for the Profiles config.
 public static class HashPinCommand
 {
-    public static int Run() => Execute(ReadHidden, Console.Out);
+    public static int Run(string[] args)
+    {
+        if (args.Length != 1)
+        {
+            Console.Error.WriteLine("hash-pin takes no arguments.");
+            return 2;
+        }
+        return Execute(ReadHidden, Console.Out);
+    }
 
     public static int Execute(Func<string, string?> readPin, TextWriter output)
     {
@@ -27,6 +35,9 @@ public static class HashPinCommand
         output.WriteLine($"Hash: {hash}");
         output.WriteLine("Store it for a profile with:");
         output.WriteLine($"  dotnet user-secrets set \"Profiles:<spotify_id>:PinHash\" \"{hash}\"");
+        output.WriteLine("Or, outside Development, set the environment variable Profiles__<spotify_id>__PinHash (needs an app restart),");
+        output.WriteLine("or add it under \"Profiles\" in appsettings.Production.json.");
+        output.WriteLine("Tip: start the command with a space so it stays out of shell history.");
         output.WriteLine("Find spotify_ids with: dotnet run -- list-users");
         return 0;
     }

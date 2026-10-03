@@ -80,7 +80,8 @@ else if (_profile is not null)
                 return;
             }
 
-            if (!PinHasher.Verify(Directory.PinHashFor(_profile.SpotifyId), pin))
+            var pinHash = Directory.PinHashFor(_profile.SpotifyId);
+            if (!PinHasher.Verify(pinHash, pin))
             {
                 Throttle.RecordFailure(_profile.SpotifyId);
                 _message = "Wrong PIN.";
@@ -88,7 +89,7 @@ else if (_profile is not null)
             }
 
             Throttle.RecordSuccess(_profile.SpotifyId);
-            await HttpContext.SignInAsync(ProfileClaims.Scheme, ProfileClaims.CreatePrincipal(_profile));
+            await HttpContext.SignInAsync(ProfileClaims.Scheme, ProfileClaims.CreatePrincipal(_profile, ProfileClaims.Fingerprint(pinHash!)));
             Navigation.NavigateTo(LocalUrl.OrDefault(ReturnUrl, "/dashboard"));
         }
     }

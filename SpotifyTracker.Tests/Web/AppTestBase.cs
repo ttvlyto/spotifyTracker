@@ -39,7 +39,9 @@ public abstract partial class AppTestBase : IDisposable
     {
         Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
         var location = response.Headers.Location ?? throw new InvalidOperationException("No Location header");
-        return location.IsAbsoluteUri ? location.PathAndQuery : location.OriginalString;
+        if (!location.IsAbsoluteUri) return location.OriginalString;
+        Assert.Equal("localhost", location.Host);
+        return location.PathAndQuery;
     }
 
     // All hidden inputs in the page (antiforgery token, Blazor's _handler), decoded.

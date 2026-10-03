@@ -1,6 +1,7 @@
 using System.Net;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using SpotifyTracker.Auth;
 using SpotifyTracker.Tests.Fixtures;
 
 namespace SpotifyTracker.Tests.Web;
@@ -183,10 +184,25 @@ public class ProfileFlowTests(PostgresFixture pg) : AppTestBase(pg)
     }
 
     [Fact]
+    public async Task Changing_a_profiles_pin_signs_out_existing_sessions()
+    {
+        var client = NewClient();
+        Assert.Equal("/dashboard", RedirectPath(await LoginAsync(client, "main-user", MainPin)));
+
+        // A new hash of the same PIN: re-hashing signs out every device.
+        Factory.Services.GetRequiredService<IConfiguration>()["Profiles:main-user:PinHash"] = PinHasher.Hash(MainPin);
+
+        Assert.StartsWith("/profiles", RedirectPath(await client.GetAsync("/dashboard")));
+        Assert.Equal("/dashboard", RedirectPath(await LoginAsync(client, "main-user", MainPin)));
+    }
+
+    [Fact]
     public async Task Return_url_is_followed_only_when_local()
     {
         Assert.Equal("/", RedirectPath(await LoginAsync(NewClient(), "main-user", MainPin, returnUrl: "/")));
         Assert.Equal("/dashboard", RedirectPath(await LoginAsync(NewClient(), "main-user", MainPin, returnUrl: "https://evil.example/")));
+        Assert.Equal("/dashboard", RedirectPath(await LoginAsync(NewClient(), "main-user", MainPin, returnUrl: "//evil.example/dashboard")));
+        Assert.Equal("/dashboard", RedirectPath(await LoginAsync(NewClient(), "main-user", MainPin, returnUrl: "/\\evil.example")));
     }
 
     [Fact]
