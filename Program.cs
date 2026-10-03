@@ -3,10 +3,14 @@ using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authorization;
 using Npgsql;
 using SpotifyTracker.Auth;
+using SpotifyTracker.Commands;
 using SpotifyTracker.Components;
 using SpotifyTracker.Data;
 using SpotifyTracker.Queries;
 using SpotifyTracker.Services;
+
+if (args is ["hash-pin"])
+    return HashPinCommand.Run();
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -49,6 +53,9 @@ var app = builder.Build();
 // Fail at startup, not on the first request, when the connection string is missing.
 _ = ListeningConnectionString(app.Configuration);
 
+if (args is ["list-users"])
+    return await ListUsersCommand.RunAsync(app.Services, Console.Out);
+
 if (!app.Environment.IsDevelopment())
 {
     app.UseExceptionHandler("/Error", createScopeForErrors: true);
@@ -77,6 +84,7 @@ app.MapRazorComponents<App>()
     .AddInteractiveServerRenderMode();
 
 app.Run();
+return 0;
 
 static string ListeningConnectionString(IConfiguration configuration)
 {
