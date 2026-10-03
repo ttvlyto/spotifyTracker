@@ -7,6 +7,7 @@ namespace SpotifyTracker.Components.Recap;
 
 public sealed record RecapCardType(Type Loader, Type Model, Type View);
 
+// Loaders are stateless singletons: take request data from RecapContext, never inject scoped services (e.g. UserContext).
 // The recap's cards, in display order. To add a card: write a RecapCard<TModel> loader, its model
 // record and an IRecapView<TModel> component, then add one Card<...>() line here.
 public static class RecapCards

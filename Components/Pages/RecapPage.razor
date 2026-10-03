@@ -34,7 +34,7 @@ else if (_state == LoadState.Ready)
     <section class="card-raised recap-card recap-intro">
         <p class="recap-kicker">Recap for</p>
         <p class="recap-big">@range.Label</p>
-        <p class="text-muted">@DateSpan.Label(range.FromLocal, range.ToLocal)</p>
+        <p class="text-muted">@DateSpan.Label(range.FromLocal, range.ToLocal < range.Today ? range.ToLocal : range.Today)</p>
     </section>
 
     if (result.IsEmpty)
