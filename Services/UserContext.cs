@@ -1,3 +1,4 @@
+using SpotifyTracker.Auth;
 using SpotifyTracker.Models;
 using SpotifyTracker.Queries;
 
@@ -6,9 +7,9 @@ namespace SpotifyTracker.Services;
 public sealed class NoUserException()
     : Exception("No Spotify user found in the database. Has the poller run?");
 
-// "Which user, which timezone" for one request/circuit (registered as scoped).
-// There is one user and no login today; this is the only class to change when login arrives.
-public sealed class UserContext(UserQueries users, ILogger<UserContext> logger)
+// "Which user, which timezone" for one request (registered as scoped).
+// The user is whoever signed in with a profile PIN (see Auth/ProfileClaims).
+public sealed class UserContext(UserQueries users, IHttpContextAccessor httpContextAccessor, ILogger<UserContext> logger)
 {
     public const string FallbackTimeZoneId = "America/Los_Angeles";
 
@@ -58,7 +59,8 @@ public sealed class UserContext(UserQueries users, ILogger<UserContext> logger)
 
     private async Task<UserInfo> LoadAsync(CancellationToken ct)
     {
-        var user = await users.GetPrimaryUserAsync(ct) ?? throw new NoUserException();
+        var userId = ProfileClaims.GetUserId(httpContextAccessor.HttpContext?.User) ?? throw new NoUserException();
+        var user = await users.GetUserByIdAsync(userId, ct) ?? throw new NoUserException();
         _timeZone = ResolveTimeZone(user.Timezone, logger);
         _user = user;
         return user;

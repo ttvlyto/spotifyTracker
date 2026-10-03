@@ -17,14 +17,6 @@ id             AS Id,
        last_error     AS LastError
 """;
 
-    // The poll-enabled user created first; otherwise the first user overall.
-    private const string PrimaryUserSql = $"""
-        SELECT {UserColumns}
-          FROM users
-         ORDER BY poll_enabled DESC, created_at ASC, id ASC
-         LIMIT 1
-        """;
-
     private const string UserByIdSql = $"""
         SELECT {UserColumns}
           FROM users
@@ -43,9 +35,6 @@ id             AS Id,
           FROM users
          ORDER BY display_name NULLS LAST, spotify_id
         """;
-
-    public Task<UserInfo?> GetPrimaryUserAsync(CancellationToken ct = default) =>
-        db.QuerySingleOrDefaultAsync<UserInfo>(PrimaryUserSql, null, ct);
 
     public Task<UserInfo?> GetUserByIdAsync(Guid userId, CancellationToken ct = default) =>
         db.QuerySingleOrDefaultAsync<UserInfo>(UserByIdSql, new { userId }, ct);

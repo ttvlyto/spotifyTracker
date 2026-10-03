@@ -21,6 +21,7 @@ builder.Services.AddNpgsqlDataSource(connectionString);
 builder.Services.AddSingleton<Db>();
 builder.Services.AddSingleton<UserQueries>();
 builder.Services.AddSingleton<PlayQueries>();
+builder.Services.AddHttpContextAccessor();
 builder.Services.AddScoped<UserContext>();
 
 var app = builder.Build();
