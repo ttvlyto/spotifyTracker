@@ -37,25 +37,28 @@ public sealed class PlayQueries(Db db)
         """;
 
     // Plays from one poll share inserted_at; a full batch means the window overflowed.
+    // A user's first poll is skipped: a full first window means "new user", not lost plays.
     private const string PossibleGapsSql = """
-        SELECT min(played_at) AS BeforeUtc,
-               inserted_at    AS DetectedAtUtc
-          FROM plays
-         WHERE user_id = @userId
-         GROUP BY inserted_at
+        SELECT min(p.played_at) AS BeforeUtc,
+               p.inserted_at    AS DetectedAtUtc
+          FROM plays p
+         WHERE p.user_id = @userId
+           AND p.inserted_at > (SELECT min(f.inserted_at) FROM plays f WHERE f.user_id = @userId)
+         GROUP BY p.inserted_at
         HAVING count(*) >= @fullBatch
          ORDER BY BeforeUtc DESC
         """;
 
     private const string PossibleGapsInRangeSql = """
-        SELECT min(played_at) AS BeforeUtc,
-               inserted_at    AS DetectedAtUtc
-          FROM plays
-         WHERE user_id = @userId
-         GROUP BY inserted_at
+        SELECT min(p.played_at) AS BeforeUtc,
+               p.inserted_at    AS DetectedAtUtc
+          FROM plays p
+         WHERE p.user_id = @userId
+           AND p.inserted_at > (SELECT min(f.inserted_at) FROM plays f WHERE f.user_id = @userId)
+         GROUP BY p.inserted_at
         HAVING count(*) >= @fullBatch
-           AND min(played_at) >= @startUtc
-           AND min(played_at) <  @endUtc
+           AND min(p.played_at) >= @startUtc
+           AND min(p.played_at) <  @endUtc
          ORDER BY BeforeUtc DESC
         """;
 

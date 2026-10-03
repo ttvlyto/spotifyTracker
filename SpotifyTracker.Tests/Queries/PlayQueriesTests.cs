@@ -104,4 +104,12 @@ public class PlayQueriesTests(PostgresFixture pg)
     [Fact]
     public async Task Gaps_are_per_user() =>
         Assert.Empty(await Plays.GetPossibleGapsAsync(Seed.DisabledUserId));
+
+    [Fact]
+    public async Task A_new_users_full_first_poll_is_not_a_gap() =>
+        Assert.Empty(await Plays.GetPossibleGapsAsync(Seed.FreshUserId));
+
+    [Fact]
+    public async Task A_user_with_no_plays_has_no_gaps() =>
+        Assert.Empty(await Plays.GetPossibleGapsAsync(Seed.QuietUserId));
 }
