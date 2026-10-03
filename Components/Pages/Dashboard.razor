@@ -1,0 +1,52 @@
+@page "/dashboard"
+@using SpotifyTracker.Models
+@using SpotifyTracker.Services
+@using System.Data
+@using System.Collections
+@inject PlayHistoryService PlayHistory
+
+<PageTitle>Spotify Dashboard</PageTitle>
+
+<h1>Spotify</h1>
+
+<h2>Recently Played</h2>
+
+@if (plays is null)
+{
+    <p>Loading...</p>
+    
+}
+
+
+
+else
+{
+
+
+    <table class="table">
+        <thead>
+        <tr><th>Song</th><th>Arist</th><th>Played at</th></tr>
+        </thead>
+
+        <tbody>
+        @foreach (Play p in (IEnumerable)plays)
+        {
+            <tr>
+                <td>@p.Song</td>
+                <td>@p.PlayedAt.ToLocalTime().ToString("g")</td>
+            </tr>
+        }
+        </tbody>
+    </table>
+
+}
+
+@code {
+    private List<Play> plays;
+
+    protected override async Task OnInitializedAsync()
+    {
+        plays = await PlayHistory.GetRecentPlaysAsync(20);
+    }
+
+}
