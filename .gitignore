@@ -1,0 +1,10 @@
+bin/
+obj/
+.idea/
+*.user
+*.DotSettings.user
+# database dumps contain real data and the OAuth refresh token
+*.dump
+*.sql.gz
+# holds a plaintext DB password until it moves to user secrets (foundation spec)
+appsettings.Development.json
