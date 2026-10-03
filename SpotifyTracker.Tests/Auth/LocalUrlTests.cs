@@ -17,6 +17,9 @@ public class LocalUrlTests
     [InlineData("//evil.example")]
     [InlineData("/\\evil.example")]
     [InlineData("https://evil.example/")]
+    [InlineData("/\t/evil.example")]
+    [InlineData("/\n/evil.example")]
+    [InlineData("/\r/evil.example")]
     public void Anything_else_is_rejected(string? url) => Assert.False(LocalUrl.IsLocal(url));
 
     [Fact]
