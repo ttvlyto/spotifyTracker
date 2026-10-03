@@ -1,3 +1,8 @@
+using Microsoft.AspNetCore.Antiforgery;
+using Microsoft.AspNetCore.Authentication;
+using Microsoft.AspNetCore.Authorization;
+using Npgsql;
+using SpotifyTracker.Auth;
 using SpotifyTracker.Components;
 using SpotifyTracker.Data;
 using SpotifyTracker.Queries;
@@ -5,26 +10,44 @@ using SpotifyTracker.Services;
 
 var builder = WebApplication.CreateBuilder(args);
 
-var connectionString = builder.Configuration.GetConnectionString("Listening");
-if (string.IsNullOrWhiteSpace(connectionString))
-    throw new InvalidOperationException(
-        "Connection string 'ConnectionStrings:Listening' not found or empty. Set it with: " +
-        "dotnet user-secrets set \"ConnectionStrings:Listening\" " +
-        "\"Host=...;Port=5432;Database=spotify_history;Username=spotifystats;Password=...\" " +
-        "or the environment variable ConnectionStrings__Listening.");
-
 builder.Services.AddRazorComponents()
     .AddInteractiveServerComponents();
 
 // Read-only data access; the app connects as the spotifystats role.
-builder.Services.AddNpgsqlDataSource(connectionString);
+// Created lazily from configuration so test hosts can override the connection string.
+builder.Services.AddSingleton(sp => NpgsqlDataSource.Create(ListeningConnectionString(sp.GetRequiredService<IConfiguration>())));
 builder.Services.AddSingleton<Db>();
 builder.Services.AddSingleton<UserQueries>();
 builder.Services.AddSingleton<PlayQueries>();
 builder.Services.AddHttpContextAccessor();
 builder.Services.AddScoped<UserContext>();
 
+// Family profiles: pick a profile, enter its PIN, get a cookie with the users.id.
+builder.Services.AddSingleton(TimeProvider.System);
+builder.Services.AddSingleton<LoginThrottle>();
+builder.Services.AddSingleton<ProfileDirectory>();
+builder.Services.AddSingleton<SessionValidator>();
+builder.Services.AddAuthentication(ProfileClaims.Scheme)
+    .AddCookie(ProfileClaims.Scheme, options =>
+    {
+        options.Cookie.Name = ".SpotifyTracker.Profile";
+        options.Cookie.HttpOnly = true;
+        options.Cookie.SameSite = SameSiteMode.Lax;
+        options.Cookie.SecurePolicy = CookieSecurePolicy.SameAsRequest;
+        options.ExpireTimeSpan = TimeSpan.FromDays(30);
+        options.SlidingExpiration = true;
+        options.LoginPath = "/profiles";
+        options.AccessDeniedPath = "/profiles";
+        options.Events.OnValidatePrincipal = context =>
+            context.HttpContext.RequestServices.GetRequiredService<SessionValidator>().ValidateAsync(context);
+    });
+builder.Services.AddAuthorization(options =>
+    options.FallbackPolicy = new AuthorizationPolicyBuilder().RequireAuthenticatedUser().Build());
+
 var app = builder.Build();
+
+// Fail at startup, not on the first request, when the connection string is missing.
+_ = ListeningConnectionString(app.Configuration);
 
 if (!app.Environment.IsDevelopment())
 {
@@ -34,9 +57,37 @@ if (!app.Environment.IsDevelopment())
 
 app.UseStatusCodePagesWithReExecute("/not-found", createScopeForStatusCodePages: true);
 app.UseHttpsRedirection();
+app.UseAuthentication();
+app.UseAuthorization();
 app.UseAntiforgery();
-app.MapStaticAssets();
+app.MapStaticAssets().AllowAnonymous();
+app.MapPost("/logout", async (HttpContext context) =>
+    {
+        // The antiforgery middleware only records the verdict; a plain handler must enforce it.
+        // The body keeps the status-code-pages re-execute from replaying this POST against the not-found page.
+        if (context.Features.Get<IAntiforgeryValidationFeature>() is { IsValid: false })
+            return Results.Text("Invalid antiforgery token.", statusCode: StatusCodes.Status400BadRequest);
+
+        await context.SignOutAsync(ProfileClaims.Scheme);
+        return Results.LocalRedirect("/profiles");
+    })
+    .AllowAnonymous()
+    .WithMetadata(new RequireAntiforgeryTokenAttribute());
 app.MapRazorComponents<App>()
     .AddInteractiveServerRenderMode();
 
 app.Run();
+
+static string ListeningConnectionString(IConfiguration configuration)
+{
+    var connectionString = configuration.GetConnectionString("Listening");
+    if (string.IsNullOrWhiteSpace(connectionString))
+        throw new InvalidOperationException(
+            "Connection string 'ConnectionStrings:Listening' not found or empty. Set it with: " +
+            "dotnet user-secrets set \"ConnectionStrings:Listening\" " +
+            "\"Host=...;Port=5432;Database=spotify_history;Username=spotifystats;Password=...\" " +
+            "or the environment variable ConnectionStrings__Listening.");
+    return connectionString;
+}
+
+public partial class Program;

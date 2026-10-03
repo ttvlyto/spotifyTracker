@@ -7,7 +7,14 @@
 
     <main>
         <div class="top-row px-4">
-            <a href="https://learn.microsoft.com/aspnet/core/" target="_blank">About</a>
+            @if (HttpContext?.User.Identity is { IsAuthenticated: true } identity)
+            {
+                <span class="me-3">Signed in as @identity.Name</span>
+                <form method="post" action="/logout" class="d-inline">
+                    <AntiforgeryToken />
+                    <button type="submit" class="btn btn-link p-0">Switch profile</button>
+                </form>
+            }
         </div>
 
         <article class="content px-4">
@@ -21,3 +28,7 @@
     <a href="." class="reload">Reload</a>
     <span class="dismiss">🗙</span>
 </div>
+
+@code {
+    [CascadingParameter] private HttpContext? HttpContext { get; set; }
+}

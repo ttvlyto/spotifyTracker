@@ -1,0 +1,53 @@
+@page "/profiles"
+@attribute [AllowAnonymous]
+@using SpotifyTracker.Data
+@inject ProfileDirectory Directory
+@inject ILogger<Profiles> Logger
+
+<PageTitle>Who's listening?</PageTitle>
+
+<h1>Who's listening?</h1>
+
+@if (_unavailable)
+{
+    <p class="text-danger">Can't reach the database right now. Try reloading.</p>
+}
+else if (_profiles.Count == 0)
+{
+    <p>No profiles set up yet. Run <code>dotnet run -- hash-pin</code>.</p>
+}
+else
+{
+    <ul class="list-unstyled">
+        @foreach (var profile in _profiles)
+        {
+            <li class="mb-2"><a class="btn btn-outline-primary" href="@LoginHref(profile)">@profile.DisplayName</a></li>
+        }
+    </ul>
+}
+
+@code {
+    [SupplyParameterFromQuery(Name = "ReturnUrl")] public string? ReturnUrl { get; set; }
+
+    private IReadOnlyList<Profile> _profiles = [];
+    private bool _unavailable;
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            _profiles = await Directory.ListAsync();
+        }
+        catch (Exception ex) when (DbErrors.IsUnavailable(ex))
+        {
+            Logger.LogError(ex, "Database unavailable while listing profiles");
+            _unavailable = true;
+        }
+    }
+
+    private string LoginHref(Profile profile)
+    {
+        var href = $"/profiles/{Uri.EscapeDataString(profile.SpotifyId)}";
+        return LocalUrl.IsLocal(ReturnUrl) ? $"{href}?returnUrl={Uri.EscapeDataString(ReturnUrl!)}" : href;
+    }
+}

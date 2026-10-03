@@ -1,0 +1,92 @@
+@page "/profiles/{SpotifyId}"
+@attribute [AllowAnonymous]
+@using Microsoft.AspNetCore.Authentication
+@using SpotifyTracker.Data
+@inject ProfileDirectory Directory
+@inject LoginThrottle Throttle
+@inject NavigationManager Navigation
+@inject ILogger<ProfileLogin> Logger
+
+<PageTitle>Enter PIN</PageTitle>
+
+@if (_unavailable)
+{
+    <p class="text-danger">Can't reach the database right now. Try reloading.</p>
+}
+else if (_profile is not null)
+{
+    <h1>@_profile.DisplayName</h1>
+
+    <form method="post" @formname="pin" @onsubmit="SubmitAsync">
+        <AntiforgeryToken />
+        <label for="pin" class="form-label">PIN</label>
+        <input id="pin" name="Pin" type="password" inputmode="numeric" autocomplete="current-password" class="form-control mb-2" autofocus />
+        <button type="submit" class="btn btn-primary">Sign in</button>
+    </form>
+
+    if (_message is not null)
+    {
+        <p class="text-danger mt-2">@_message</p>
+    }
+
+    <p class="mt-3"><a href="/profiles">Not you?</a></p>
+}
+
+@code {
+    [Parameter] public string SpotifyId { get; set; } = "";
+    [SupplyParameterFromQuery] public string? ReturnUrl { get; set; }
+    [SupplyParameterFromForm(FormName = "pin")] public string? Pin { get; set; }
+    [CascadingParameter] public HttpContext HttpContext { get; set; } = default!;
+
+    private Profile? _profile;
+    private string? _message;
+    private bool _unavailable;
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            _profile = await Directory.FindAsync(SpotifyId);
+        }
+        catch (Exception ex) when (DbErrors.IsUnavailable(ex))
+        {
+            Logger.LogError(ex, "Database unavailable while loading a profile");
+            _unavailable = true;
+            return;
+        }
+
+        if (_profile is null)
+            Navigation.NavigateTo("/profiles");
+    }
+
+    // Order matters: a locked profile is refused before the PIN is even looked at.
+    private async Task SubmitAsync()
+    {
+        if (_profile is null) return;
+
+        if (Throttle.IsLocked(_profile.SpotifyId, out var remaining))
+        {
+            var minutes = (int)Math.Ceiling(remaining.TotalMinutes);
+            _message = $"Too many tries. Try again in {minutes} minute{(minutes == 1 ? "" : "s")}.";
+            return;
+        }
+
+        var pin = Pin?.Trim();
+        if (!PinHasher.IsValidPin(pin))
+        {
+            _message = "PIN is 4–8 digits.";
+            return;
+        }
+
+        if (!PinHasher.Verify(Directory.PinHashFor(_profile.SpotifyId), pin))
+        {
+            Throttle.RecordFailure(_profile.SpotifyId);
+            _message = "Wrong PIN.";
+            return;
+        }
+
+        Throttle.RecordSuccess(_profile.SpotifyId);
+        await HttpContext.SignInAsync(ProfileClaims.Scheme, ProfileClaims.CreatePrincipal(_profile));
+        Navigation.NavigateTo(LocalUrl.OrDefault(ReturnUrl, "/dashboard"));
+    }
+}

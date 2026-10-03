@@ -26,6 +26,7 @@ public sealed class PostgresFixture : IAsyncLifetime
 
     public NpgsqlDataSource AppDataSource { get; private set; } = null!;
     public Db Db { get; private set; } = null!;
+    public string AppConnectionString { get; private set; } = "";
 
     public async Task InitializeAsync()
     {
@@ -40,6 +41,7 @@ public sealed class PostgresFixture : IAsyncLifetime
             Username = AppRole,
             Password = AppPassword,
         }.ConnectionString;
+        AppConnectionString = appConnectionString;
         AppDataSource = NpgsqlDataSource.Create(appConnectionString);
         Db = new Db(AppDataSource);
     }
