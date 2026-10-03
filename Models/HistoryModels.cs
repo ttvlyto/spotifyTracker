@@ -19,3 +19,20 @@ public sealed record HistoryFilter(TimeRange Range, string? Search = null, strin
 }
 
 public sealed record PlayPage(IReadOnlyList<PlayRow> Plays, bool HasOlder, bool HasNewer);
+
+// One item's all-time totals for one user. First/Last are null when the user never played it.
+public sealed record ItemStats
+{
+    public int Plays { get; init; }
+    public long ListeningMs { get; init; }
+    public DateTime? FirstPlayedUtc { get; init; }
+    public DateTime? LastPlayedUtc { get; init; }
+}
+
+// One over-time chart column: a local month or ISO week (Monday) and its plays.
+public sealed record PeriodBucket
+{
+    public DateOnly Start { get; init; }
+    public int Plays { get; init; }
+    public long ListeningMs { get; init; }
+}
