@@ -10,21 +10,7 @@ public sealed class StatsQueries(Db db)
 {
     public const int MaxLimit = 50;
 
-    // Same primary-artist rule as PlayQueries: position 0, lowest artist id wins, at most one row per play.
-    private const string PrimaryArtist = """
-        LEFT JOIN LATERAL (
-                SELECT ar.id, ar.name
-                  FROM track_artists ta
-                  JOIN artists ar ON ar.id = ta.artist_id
-                 WHERE ta.track_id = t.id AND ta.position = 0
-                 ORDER BY ar.id
-                 LIMIT 1
-               ) a ON true
-        """;
-
     private const string InRange = "p.user_id = @userId AND p.played_at >= @startUtc AND p.played_at < @endUtc";
-
-    private const string TopOrder = "ORDER BY Plays DESC, ListeningMs DESC, Name ASC, Id ASC";
 
     private const string SummarySql = $"""
         SELECT count(*)::int                           AS Plays,
@@ -33,7 +19,7 @@ public sealed class StatsQueries(Db db)
                coalesce(sum(t.duration_ms), 0)::bigint AS ListeningMs
           FROM plays p
           JOIN tracks t ON t.id = p.track_id
-          {PrimaryArtist}
+          {SqlFragments.PrimaryArtist}
          WHERE {InRange}
         """;
 
@@ -45,10 +31,10 @@ public sealed class StatsQueries(Db db)
                sum(t.duration_ms)::bigint   AS ListeningMs
           FROM plays p
           JOIN tracks t ON t.id = p.track_id
-          {PrimaryArtist}
+          {SqlFragments.PrimaryArtist}
          WHERE {InRange}
          GROUP BY t.id, t.name
-         {TopOrder}
+         {SqlFragments.TopOrder}
          LIMIT @limit
         """;
 
@@ -60,11 +46,11 @@ public sealed class StatsQueries(Db db)
                sum(t.duration_ms)::bigint   AS ListeningMs
           FROM plays p
           JOIN tracks t ON t.id = p.track_id
-          {PrimaryArtist}
+          {SqlFragments.PrimaryArtist}
          WHERE {InRange}
            AND a.id IS NOT NULL
          GROUP BY a.id, a.name
-         {TopOrder}
+         {SqlFragments.TopOrder}
          LIMIT @limit
         """;
 
@@ -78,10 +64,10 @@ public sealed class StatsQueries(Db db)
           FROM plays p
           JOIN tracks t ON t.id = p.track_id
           JOIN albums al ON al.id = t.album_id
-          {PrimaryArtist}
+          {SqlFragments.PrimaryArtist}
          WHERE {InRange}
          GROUP BY al.id, al.name
-         {TopOrder}
+         {SqlFragments.TopOrder}
          LIMIT @limit
         """;
 

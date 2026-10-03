@@ -34,6 +34,7 @@ builder.Services.AddSingleton<UserQueries>();
 builder.Services.AddSingleton<ThemeCatalog>();
 builder.Services.AddSingleton<PlayQueries>();
 builder.Services.AddSingleton<StatsQueries>();
+builder.Services.AddSingleton<CatalogQueries>();
 builder.Services.AddSingleton<DashboardData>();
 builder.Services.AddHttpContextAccessor();
 builder.Services.AddScoped<UserContext>();

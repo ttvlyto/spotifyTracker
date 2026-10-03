@@ -95,5 +95,13 @@ public static class Seed
                't_fresh',
                timestamptz '2026-09-25 04:00+00'
           FROM generate_series(0, 49) AS g;
+
+        -- Artwork for the history pages: an https album and artist image, plus one insecure URL that must show the placeholder.
+        UPDATE public.albums SET image_url = 'https://i.scdn.co/image/test-album' WHERE id = 'al_main';
+        UPDATE public.artists SET image_url = 'https://i.scdn.co/image/test-artist' WHERE id = 'ar_main';
+        UPDATE public.artists SET image_url = 'http://insecure.example/x' WHERE id = 'ar_feat';
+
+        -- A catalog-only artist that nobody has played.
+        INSERT INTO public.artists (id, name, fetched_at) VALUES ('ar_unplayed', 'Unplayed Artist', now());
         """;
 }

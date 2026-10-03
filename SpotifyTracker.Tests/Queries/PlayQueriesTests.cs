@@ -36,6 +36,7 @@ public class PlayQueriesTests(PostgresFixture pg)
         Assert.Equal("spotify:album:al_main", newest.ContextUri);
         Assert.Equal(new DateTime(2026, 9, 20, 18, 15, 0, DateTimeKind.Utc), newest.PlayedAtUtc);
         Assert.Equal(DateTimeKind.Utc, newest.PlayedAtUtc.Kind);
+        Assert.Equal("al_main", newest.AlbumId);
     }
 
     [Fact]
