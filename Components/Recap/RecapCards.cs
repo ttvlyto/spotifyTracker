@@ -1,0 +1,33 @@
+using Microsoft.AspNetCore.Components;
+using SpotifyTracker.Services.Recap;
+
+namespace SpotifyTracker.Components.Recap;
+
+public sealed record RecapCardType(Type Loader, Type Model, Type View);
+
+// The recap's cards, in display order. To add a card: write a RecapCard<TModel> loader, its model
+// record and an IRecapView<TModel> component, then add one Card<...>() line here.
+public static class RecapCards
+{
+    public static readonly IReadOnlyList<RecapCardType> All =
+    [
+    ];
+
+    public static RecapCardType Card<TLoader, TModel, TView>()
+        where TLoader : RecapCard<TModel>
+        where TModel : class
+        where TView : IComponent, IRecapView<TModel> =>
+        new(typeof(TLoader), typeof(TModel), typeof(TView));
+
+    public static IServiceCollection AddRecapCards(this IServiceCollection services)
+    {
+        foreach (var card in All)
+            services.AddSingleton(typeof(IRecapCard), card.Loader);
+        services.AddSingleton<RecapService>();
+        return services;
+    }
+
+    public static Type ViewFor(Type modelType) =>
+        All.FirstOrDefault(c => c.Model == modelType)?.View
+        ?? throw new InvalidOperationException($"No recap view is registered for {modelType.Name}.");
+}
