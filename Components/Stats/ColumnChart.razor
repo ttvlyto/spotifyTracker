@@ -1,0 +1,86 @@
+@using System.Globalization
+
+<figure class="card-raised column-chart">
+    <figcaption class="chart-title">@Title</figcaption>
+    @if (_peak is null)
+    {
+        <p class="text-muted">No plays in this range.</p>
+    }
+    else
+    {
+        <svg class="column-chart-svg" viewBox="0 0 @F(ViewWidth) @F(PlotHeight)" preserveAspectRatio="none" role="img" aria-label="@AriaSummary">
+            @for (var i = 0; i < Buckets.Count; i++)
+            {
+                var bucket = Buckets[i];
+                var x = i * Slot;
+                var height = ChartMath.Fraction(bucket.Plays, _max) * PlotHeight;
+                <g>
+                    <title>@Tooltip(bucket)</title>
+                    <rect class="hit" x="@F(x)" y="0" width="@F(Slot)" height="@F(PlotHeight)"></rect>
+                    @if (bucket.Plays > 0)
+                    {
+                        <path class="bar" d="@BarPath(x + Gap / 2, PlotHeight - height, Slot - Gap, height)"></path>
+                    }
+                </g>
+            }
+            <line class="axis" x1="0" y1="@F(PlotHeight)" x2="@F(ViewWidth)" y2="@F(PlotHeight)"></line>
+        </svg>
+        <div class="column-chart-ticks" style="grid-template-columns: repeat(@Buckets.Count, 1fr)">
+            @for (var i = 0; i < Buckets.Count; i++)
+            {
+                <span>@(i % TickEvery == 0 ? Label(Buckets[i].Key) : "")</span>
+            }
+        </div>
+        <p class="chart-peak">Peak: @Label(Buckets[_peak.Value].Key)</p>
+        <details>
+            <summary>Show as table</summary>
+            <table class="table table-sm">
+                <thead><tr><th>@KeyHeader</th><th>Plays</th><th>Listening</th></tr></thead>
+                <tbody>
+                    @foreach (var bucket in Buckets)
+                    {
+                        <tr><td>@Label(bucket.Key)</td><td>@bucket.Plays</td><td>@Durations.FormatLong(bucket.ListeningMs)</td></tr>
+                    }
+                </tbody>
+            </table>
+        </details>
+    }
+</figure>
+
+@code {
+    private const double Slot = 10, Gap = 2, PlotHeight = 60, Radius = 2;
+
+    [Parameter, EditorRequired] public string Title { get; set; } = "";
+    [Parameter, EditorRequired] public string KeyHeader { get; set; } = "";
+    [Parameter, EditorRequired] public IReadOnlyList<Bucket> Buckets { get; set; } = [];
+    [Parameter, EditorRequired] public Func<int, string> Label { get; set; } = key => key.ToString(CultureInfo.InvariantCulture);
+    [Parameter] public int TickEvery { get; set; } = 1;
+
+    private int? _peak;
+    private int _max;
+
+    private double ViewWidth => Buckets.Count * Slot;
+
+    protected override void OnParametersSet()
+    {
+        _peak = ChartMath.PeakIndex(Buckets);
+        _max = Buckets.Count == 0 ? 0 : Buckets.Max(b => b.Plays);
+    }
+
+    private string AriaSummary => _peak is { } p
+        ? $"{Title}: most listening at {Label(Buckets[p].Key)} ({ChartMath.PlaysText(Buckets[p].Plays)}), {ChartMath.PlaysText(Buckets.Sum(b => b.Plays))} in total"
+        : Title;
+
+    private string Tooltip(Bucket bucket) =>
+        $"{Label(bucket.Key)} · {ChartMath.PlaysText(bucket.Plays)} · {Durations.FormatLong(bucket.ListeningMs)}";
+
+    private static string F(double value) => value.ToString("0.##", CultureInfo.InvariantCulture);
+
+    // A column anchored to the baseline with only its top (data-end) corners rounded.
+    private static string BarPath(double x, double y, double width, double height)
+    {
+        var r = Math.Min(Radius, Math.Min(width / 2, height));
+        return $"M{F(x)},{F(y + height)} V{F(y + r)} Q{F(x)},{F(y)} {F(x + r)},{F(y)} " +
+               $"H{F(x + width - r)} Q{F(x + width)},{F(y)} {F(x + width)},{F(y + r)} V{F(y + height)} Z";
+    }
+}

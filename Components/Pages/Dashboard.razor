@@ -3,12 +3,12 @@
 @using System.Globalization
 @using SpotifyTracker.Data
 @inject UserContext UserContext
-@inject PlayQueries PlayQueries
+@inject DashboardData Data
 @inject ILogger<Dashboard> Logger
 
-<PageTitle>Spotify Dashboard</PageTitle>
+<PageTitle>Dashboard</PageTitle>
 
-<h1>Recently played</h1>
+<h1>Your listening</h1>
 
 @if (_state == LoadState.Loading)
 {
@@ -24,59 +24,87 @@ else if (_state == LoadState.Unavailable)
 }
 else
 {
-    <p class="text-muted">Last synced: @(UserContext.User.LastPolledAt is { } polled ? FormatLocal(polled) : "never")</p>
+    var model = _model!;
+    var ui = _ui!;
 
-    if (_gapBeforeUtc is { } gap)
+    <div class="stats-toolbar">
+        <RangePicker State="ui" />
+        <ViewSwitch State="ui" />
+    </div>
+
+    if (model.Range.Notice is { } notice)
     {
-        <div class="alert alert-warning">
-            Some plays before @FormatLocal(gap) may be missing (Spotify only keeps the last 50).
-        </div>
+        <p class="text-warning range-notice">@notice</p>
     }
 
-    if (_plays.Count == 0)
+    <p class="text-muted">@model.Range.Label · Last synced: @(UserContext.User.LastPolledAt is { } polled ? FormatLocal(polled) : "never")</p>
+
+    if (model.GapBeforeUtc is { } gap)
     {
-        <p>No plays yet.</p>
+        <GapNotice BeforeLocal="UserContext.ToLocal(gap)" />
+    }
+
+    <SummaryTiles Summary="model.Summary" />
+
+    if (ui.View == DashboardState.TabsView)
+    {
+        <nav class="stats-tabs" aria-label="Dashboard sections">
+            <a class="@TabClass(DashboardState.OverviewTab)" href="@ui.Href(tab: DashboardState.OverviewTab)">Overview</a>
+            <a class="@TabClass(DashboardState.PatternsTab)" href="@ui.Href(tab: DashboardState.PatternsTab)">Patterns</a>
+            <a class="@TabClass(DashboardState.RecentTab)" href="@ui.Href(tab: DashboardState.RecentTab)">Recent</a>
+        </nav>
+
+        if (ui.Tab == DashboardState.PatternsTab)
+        {
+            <PatternCharts Model="model" />
+        }
+        else if (ui.Tab == DashboardState.RecentTab)
+        {
+            <RecentPlays Plays="model.RecentPlays" ToLocal="UserContext.ToLocal" />
+        }
+        else
+        {
+            <TopLists Model="model" />
+        }
     }
     else
     {
-        <table class="table">
-            <thead>
-                <tr><th>Song</th><th>Artist</th><th>Album</th><th>Length</th><th>Played</th></tr>
-            </thead>
-            <tbody>
-                @foreach (var play in _plays)
-                {
-                    <tr>
-                        <td>@play.Track</td>
-                        <td>@(play.Artist ?? "—")</td>
-                        <td>@(play.Album ?? "—")</td>
-                        <td>@Durations.FormatTrack(play.DurationMs)</td>
-                        <td>@FormatLocal(play.PlayedAtUtc)</td>
-                    </tr>
-                }
-            </tbody>
-        </table>
+        <TopLists Model="model" />
+        <PatternCharts Model="model" />
+        <RecentPlays Plays="model.RecentPlays" ToLocal="UserContext.ToLocal" />
     }
 }
 
 @code {
     private enum LoadState { Loading, NoUser, Unavailable, Ready }
 
+    [SupplyParameterFromQuery(Name = "range")] public string? RangeKey { get; set; }
+    [SupplyParameterFromQuery] public string? From { get; set; }
+    [SupplyParameterFromQuery] public string? To { get; set; }
+    [SupplyParameterFromQuery] public string? View { get; set; }
+    [SupplyParameterFromQuery] public string? Tab { get; set; }
+    [CascadingParameter] public HttpContext HttpContext { get; set; } = default!;
+
     private LoadState _state = LoadState.Loading;
-    private IReadOnlyList<PlayRow> _plays = [];
-    private DateTime? _gapBeforeUtc;
+    private DashboardModel? _model;
+    private DashboardState? _ui;
 
     protected override async Task OnInitializedAsync()
     {
+        // Set the view cookie before the first await: the page streams, so headers go out once rendering starts.
+        var view = DashboardState.NormalizeView(View);
+        if (view is not null)
+            HttpContext.Response.Cookies.Append(Preferences.ViewCookie, view, Preferences.CookieOptions());
+        view ??= DashboardState.NormalizeView(HttpContext.Request.Cookies[Preferences.ViewCookie]) ?? DashboardState.PageView;
+        var tab = DashboardState.NormalizeTab(Tab);
+
         try
         {
             var user = await UserContext.EnsureLoadedAsync();
-            _plays = await PlayQueries.GetRecentPlaysAsync(user.Id);
-
-            var lastWeek = TimeRange.LastDays(7, UserContext.TimeZone, DateTime.UtcNow);
-            var gaps = await PlayQueries.GetPossibleGapsAsync(user.Id, lastWeek);
-            _gapBeforeUtc = gaps.Count > 0 ? gaps.Max(g => g.BeforeUtc) : null;
-
+            var firstPlay = await Data.GetFirstPlayAtAsync(user.Id);
+            var range = RangeSelection.Parse(RangeKey, From, To, UserContext.TimeZone, DateTime.UtcNow, firstPlay);
+            _model = await Data.LoadAsync(user.Id, UserContext.TimeZone, range);
+            _ui = new DashboardState(range, view, tab);
             _state = LoadState.Ready;
         }
         catch (NoUserException)
@@ -90,6 +118,8 @@ else
         }
         // Anything else (including Postgres errors about the query) goes to the /Error page.
     }
+
+    private string TabClass(string tab) => _ui!.Tab == tab ? "chip active" : "chip";
 
     private string FormatLocal(DateTime utc) =>
         UserContext.ToLocal(utc).ToString("MMM d, h:mm tt", CultureInfo.InvariantCulture);

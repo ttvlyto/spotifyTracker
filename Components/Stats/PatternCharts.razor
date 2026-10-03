@@ -1,0 +1,8 @@
+<div class="pattern-charts">
+    <ColumnChart Title="By hour of day" KeyHeader="Hour" Buckets="Model.ByHour" Label="ChartMath.HourLabel" TickEvery="6" />
+    <ColumnChart Title="By day of week" KeyHeader="Day" Buckets="Model.ByWeekday" Label="ChartMath.WeekdayLabel" />
+</div>
+
+@code {
+    [Parameter, EditorRequired] public DashboardModel Model { get; set; } = default!;
+}

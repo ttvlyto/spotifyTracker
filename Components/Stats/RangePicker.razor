@@ -1,0 +1,27 @@
+@using System.Globalization
+
+<div class="range-picker">
+    <nav class="chips" aria-label="Time range">
+        @foreach (var (key, label) in RangeSelection.Presets)
+        {
+            <a class="chip @(State.Range.Key == key ? "active" : "")" href="@State.Href(rangeKey: key)"
+               aria-current="@(State.Range.Key == key ? "page" : null)">@label</a>
+        }
+    </nav>
+    <form method="get" action="/dashboard" class="range-custom">
+        <input type="date" name="from" value="@Date(State.Range.FromLocal)" aria-label="From" class="form-control form-control-sm" />
+        <span>–</span>
+        <input type="date" name="to" value="@Date(State.Range.ToLocal)" aria-label="To" class="form-control form-control-sm" />
+        @if (State.View == DashboardState.TabsView && State.Tab != DashboardState.OverviewTab)
+        {
+            <input type="hidden" name="tab" value="@State.Tab" />
+        }
+        <button type="submit" class="btn btn-sm btn-outline-primary">Apply</button>
+    </form>
+</div>
+
+@code {
+    [Parameter, EditorRequired] public DashboardState State { get; set; } = default!;
+
+    private static string Date(DateOnly date) => date.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+}

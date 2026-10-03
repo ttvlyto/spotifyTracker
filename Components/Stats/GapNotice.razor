@@ -1,0 +1,10 @@
+@using System.Globalization
+
+<div class="alert alert-warning gap-notice" role="status">
+    <span aria-hidden="true">⚠</span>
+    Some plays before @BeforeLocal.ToString("MMM d, h:mm tt", CultureInfo.InvariantCulture) may be missing (Spotify only keeps the last 50).
+</div>
+
+@code {
+    [Parameter, EditorRequired] public DateTime BeforeLocal { get; set; }
+}
