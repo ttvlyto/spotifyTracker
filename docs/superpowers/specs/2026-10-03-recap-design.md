@@ -99,7 +99,7 @@ All values are per user and inside the selected range, grouped by local day and 
 | 8 | `streak` | The longest run of consecutive local days, inside the range, with at least one play: "9 days in a row · Sep 3 – Sep 11". Ties go to the most recent run. | the longest run is under 2 days |
 | 9 | `discoveries` | Primary artists whose first-ever play by this user falls inside the range: the count, and the top new artist by plays in the range | the count is 0, or the range starts on or before the user's first-ever play day (everything would be new) |
 | 10 | `on-repeat` | The most plays of one track on one local day: "You played *X* 7 times on Sep 14". Ties: the later day, then the dashboard ordering by track. | that maximum is under 3 |
-| 11 | `variety` | The number of distinct primary artists, tracks and albums | never when there are plays |
+| 11 | `variety` | The number of distinct primary artists and tracks (from the summary) and albums | never when there are plays |
 | 12 | `outro` | "That's your recap." with links to the dashboard and to the play log (`/history`) for the same range | never when there are plays |
 
 **Clock labels**, by the peak local hour:
@@ -127,7 +127,7 @@ All values are per user and inside the selected range, grouped by local day and 
 | `GetPlayDaysAsync(userId, range, tz)` | the distinct local `DateOnly`s with plays, ascending. The streak is computed in C# (`Streaks.Longest`). |
 | `GetNewArtistsAsync(userId, range)` | the count of primary artists whose first-ever play by this user is in the range, plus the top one by plays in the range (`TopItem?`) |
 | `GetOnRepeatAsync(userId, range, tz)` | `(TopItem Track, DateOnly Day, int Plays)?` |
-| `GetVarietyAsync(userId, range)` | `(int Artists, int Tracks, int Albums)` |
+| `GetDistinctAlbumsAsync(userId, range)` | `int`. Artists and tracks come from the cached summary's `DistinctArtists` and `DistinctTracks`, which already use the primary-artist rule. |
 
 **Reused as-is:**
 - `StatsQueries`: `GetSummaryAsync`, `GetTopArtistsAsync`, `GetTopTracksAsync`, `GetTopAlbumsAsync`, `GetByHourAsync`, `GetByWeekdayAsync` and `GetFirstPlayAtAsync`
