@@ -1,52 +1,95 @@
 @page "/dashboard"
-@using SpotifyTracker.Models
-@using SpotifyTracker.Services
-@using System.Data
-@using System.Collections
-@inject PlayHistoryService PlayHistory
+@using System.Globalization
+@using SpotifyTracker.Data
+@inject UserContext UserContext
+@inject PlayQueries PlayQueries
+@inject ILogger<Dashboard> Logger
 
 <PageTitle>Spotify Dashboard</PageTitle>
 
-<h1>Spotify</h1>
+<h1>Recently played</h1>
 
-<h2>Recently Played</h2>
-
-@if (plays is null)
+@if (_state == LoadState.Loading)
 {
-    <p>Loading...</p>
-    
+    <p>Loading…</p>
 }
-
-
-
+else if (_state == LoadState.NoUser)
+{
+    <p class="text-warning">No Spotify user found in the database. Has the poller run?</p>
+}
+else if (_state == LoadState.Unavailable)
+{
+    <p class="text-danger">Can't reach the database right now. Try reloading.</p>
+}
 else
 {
+    <p class="text-muted">Last synced: @(UserContext.User.LastPolledAt is { } polled ? FormatLocal(polled) : "never")</p>
 
+    if (_gapBeforeUtc is { } gap)
+    {
+        <div class="alert alert-warning">
+            Some plays before @FormatLocal(gap) may be missing (Spotify only keeps the last 50).
+        </div>
+    }
 
-    <table class="table">
-        <thead>
-        <tr><th>Song</th><th>Arist</th><th>Played at</th></tr>
-        </thead>
-
-        <tbody>
-        @foreach (Play p in (IEnumerable)plays)
-        {
-            <tr>
-                <td>@p.Song</td>
-                <td>@p.PlayedAt.ToLocalTime().ToString("g")</td>
-            </tr>
-        }
-        </tbody>
-    </table>
-
+    if (_plays.Count == 0)
+    {
+        <p>No plays yet.</p>
+    }
+    else
+    {
+        <table class="table">
+            <thead>
+                <tr><th>Song</th><th>Artist</th><th>Album</th><th>Length</th><th>Played</th></tr>
+            </thead>
+            <tbody>
+                @foreach (var play in _plays)
+                {
+                    <tr>
+                        <td>@play.Track</td>
+                        <td>@(play.Artist ?? "—")</td>
+                        <td>@(play.Album ?? "—")</td>
+                        <td>@Durations.FormatTrack(play.DurationMs)</td>
+                        <td>@FormatLocal(play.PlayedAtUtc)</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    }
 }
 
 @code {
-    private List<Play> plays;
+    private enum LoadState { Loading, NoUser, Unavailable, Ready }
+
+    private LoadState _state = LoadState.Loading;
+    private IReadOnlyList<PlayRow> _plays = [];
+    private DateTime? _gapBeforeUtc;
 
     protected override async Task OnInitializedAsync()
     {
-        plays = await PlayHistory.GetRecentPlaysAsync(20);
+        try
+        {
+            var user = await UserContext.EnsureLoadedAsync();
+            _plays = await PlayQueries.GetRecentPlaysAsync(user.Id);
+
+            var lastWeek = TimeRange.LastDays(7, UserContext.TimeZone, DateTime.UtcNow);
+            var gaps = await PlayQueries.GetPossibleGapsAsync(user.Id, lastWeek);
+            _gapBeforeUtc = gaps.Count > 0 ? gaps.Max(g => g.BeforeUtc) : null;
+
+            _state = LoadState.Ready;
+        }
+        catch (NoUserException)
+        {
+            _state = LoadState.NoUser;
+        }
+        catch (Exception ex) when (DbErrors.IsUnavailable(ex))
+        {
+            Logger.LogError(ex, "Database unavailable while loading the dashboard");
+            _state = LoadState.Unavailable;
+        }
+        // Anything else (including Postgres errors about the query) goes to the /Error page.
     }
 
+    private string FormatLocal(DateTime utc) =>
+        UserContext.ToLocal(utc).ToString("MMM d, h:mm tt", CultureInfo.InvariantCulture);
 }
