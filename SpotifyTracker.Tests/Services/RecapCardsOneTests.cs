@@ -1,3 +1,4 @@
+using SpotifyTracker.Models;
 using SpotifyTracker.Queries;
 using SpotifyTracker.Services.Recap.Cards;
 using SpotifyTracker.Tests.Fixtures;
@@ -45,10 +46,19 @@ public class RecapCardsOneTests(PostgresFixture pg)
     [InlineData(118, 100, 18, "18% more than x")]
     [InlineData(1004, 1000, 0, "About the same as x")]
     [InlineData(50, 100, -50, "50% less than x")]
+    [InlineData(1125, 1000, 13, "13% more than x")]
+    [InlineData(875, 1000, -13, "13% less than x")]
     public void Compared_text_rounds_the_change(long now, long before, int percent, string text)
     {
         var m = new ComparedModel(now, before, "x");
         Assert.Equal((percent, text), (m.PercentChange, m.Text));
+    }
+
+    [Fact]
+    public void Top_artist_share_rounds_midpoints_away_from_zero()
+    {
+        var m = new TopArtistModel(new TopItem { Id = "x", Name = "X", Plays = 1, ListeningMs = 1 }, null, 8, []);
+        Assert.Equal(13, m.SharePercent);
     }
 
     [Fact]
