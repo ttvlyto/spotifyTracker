@@ -157,4 +157,25 @@ public class RangeSelectionTests
     public void Non_utc_now_is_rejected() =>
         Assert.Throws<ArgumentException>(() =>
             RangeSelection.Parse(null, null, null, La, DateTime.SpecifyKind(NowUtc, DateTimeKind.Unspecified), null));
+
+    [Fact]
+    public void Last_month_is_the_previous_full_calendar_month()
+    {
+        var s = Parse("lastmonth");
+        Assert.Equal(("lastmonth", "Last month"), (s.Key, s.Label));
+        Assert.Equal((new DateOnly(2026, 9, 1), new DateOnly(2026, 9, 30)), (s.FromLocal, s.ToLocal));
+        Assert.Equal(Utc(2026, 9, 1, 7), s.Range.StartUtc);
+        Assert.Equal(Utc(2026, 10, 1, 7), s.Range.EndUtc);
+    }
+
+    [Fact]
+    public void Last_month_in_january_is_december_of_the_previous_year()
+    {
+        var s = RangeSelection.Parse("lastmonth", null, null, La, new DateTime(2027, 1, 15, 20, 0, 0, DateTimeKind.Utc), null);
+        Assert.Equal((new DateOnly(2026, 12, 1), new DateOnly(2026, 12, 31)), (s.FromLocal, s.ToLocal));
+    }
+
+    [Fact]
+    public void Last_month_is_listed_after_this_month() =>
+        Assert.Equal(new[] { "today", "7d", "30d", "month", "lastmonth", "year", "all" }, RangeSelection.Presets.Select(p => p.Key));
 }
