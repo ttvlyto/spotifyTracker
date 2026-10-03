@@ -90,6 +90,23 @@ app.MapPost("/logout", async (HttpContext context) =>
     })
     .AllowAnonymous()
     .WithMetadata(new RequireAntiforgeryTokenAttribute());
+app.MapPost("/theme", async (HttpContext context, ThemeCatalog themes) =>
+    {
+        // Same explicit antiforgery enforcement as /logout.
+        if (context.Features.Get<IAntiforgeryValidationFeature>() is not { IsValid: true })
+            return Results.Text("Invalid antiforgery token.", statusCode: StatusCodes.Status400BadRequest);
+
+        var form = await context.Request.ReadFormAsync();
+        var id = form["id"].ToString();
+        if (!themes.Valid.Any(t => t.Id == id))
+            return Results.Text("Unknown theme.", statusCode: StatusCodes.Status400BadRequest);
+
+        context.Response.Cookies.Append(Preferences.ThemeCookie, id, Preferences.CookieOptions());
+        return Results.LocalRedirect(LocalUrl.OrDefault(form["returnUrl"].ToString(), "/"));
+    })
+    .AllowAnonymous()
+    .WithMetadata(new RequireAntiforgeryTokenAttribute());
+
 app.MapRazorComponents<App>()
     .AddInteractiveServerRenderMode();
 

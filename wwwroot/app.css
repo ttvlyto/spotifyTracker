@@ -1,15 +1,19 @@
 html, body {
     font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif;
+    background-color: var(--surface);
+    color: var(--text);
 }
 
 a, .btn-link {
-    color: #006bb7;
+    color: var(--text);
+    text-decoration-color: var(--accent);
+    text-underline-offset: 2px;
 }
 
 .btn-primary {
-    color: #fff;
-    background-color: #1b6ec2;
-    border-color: #1861ac;
+    color: var(--surface);
+    background-color: var(--accent);
+    border-color: var(--accent);
 }
 
 .btn:focus, .btn:active:focus, .btn-link.nav-link:focus, .form-control:focus, .form-check-input:focus {
@@ -58,3 +62,18 @@ h1:focus {
 .form-floating > .form-control-plaintext:focus::placeholder, .form-floating > .form-control:focus::placeholder {
     text-align: start;
 }
+
+/* Theme: Bootstrap pieces the site uses, mapped onto the theme's CSS variables (see Components/App.razor). */
+.text-muted { color: var(--text-muted) !important; }
+.text-danger { color: var(--danger) !important; }
+.text-warning { color: var(--text) !important; }
+.table {
+    --bs-table-color: var(--text);
+    --bs-table-bg: transparent;
+    --bs-table-border-color: var(--border);
+}
+.btn-outline-primary { color: var(--text); border-color: var(--accent); }
+.btn-outline-primary:hover, .btn-outline-primary:focus { color: var(--surface); background-color: var(--accent); border-color: var(--accent); }
+.alert-warning { color: var(--text); background-color: var(--surface-raised); border: 1px solid var(--warning); }
+.form-control, .form-select { color: var(--text); background-color: var(--surface-raised); border-color: var(--border); }
+.card-raised { background-color: var(--surface-raised); border: 1px solid var(--border); border-radius: 8px; padding: 0.75rem 1rem; }
