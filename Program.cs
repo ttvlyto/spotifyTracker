@@ -5,11 +5,13 @@ using SpotifyTracker.Services;
 
 var builder = WebApplication.CreateBuilder(args);
 
-var connectionString = builder.Configuration.GetConnectionString("Listening")
-    ?? throw new InvalidOperationException(
-        "Connection string 'ConnectionStrings:Listening' not found. Set it with: " +
+var connectionString = builder.Configuration.GetConnectionString("Listening");
+if (string.IsNullOrWhiteSpace(connectionString))
+    throw new InvalidOperationException(
+        "Connection string 'ConnectionStrings:Listening' not found or empty. Set it with: " +
         "dotnet user-secrets set \"ConnectionStrings:Listening\" " +
-        "\"Host=...;Port=5432;Database=spotify_history;Username=spotifystats;Password=...\"");
+        "\"Host=...;Port=5432;Database=spotify_history;Username=spotifystats;Password=...\" " +
+        "or the environment variable ConnectionStrings__Listening.");
 
 builder.Services.AddRazorComponents()
     .AddInteractiveServerComponents();

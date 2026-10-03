@@ -12,7 +12,11 @@ public class GuardTests
         (@"RefreshToken", "the web app must never read users.refresh_token"),
         (@"select\s+(\w+\.)?\*", "list columns explicitly; SELECT * could pull in refresh_token"),
         (@"\.ToLocalTime\(", "convert with UserContext.ToLocal; the server's timezone must not matter"),
+        (@"\b\w+\.\*", "list columns explicitly; a column-list wildcard like t.* could pull in refresh_token"),
         (@"DateTime\.Now\b", "use DateTime.UtcNow; the server's timezone must not matter"),
+        (@"DateTime\.Today\b", "use the user's local date via TimeRange; the server's timezone must not matter"),
+        (@"DateTimeOffset\.Now\b", "use DateTime.UtcNow; the server's timezone must not matter"),
+        (@"TimeZoneInfo\.Local\b", "use the user's timezone from UserContext; the server's timezone must not matter"),
     ];
 
     private static readonly HashSet<string> ExcludedTopLevel =

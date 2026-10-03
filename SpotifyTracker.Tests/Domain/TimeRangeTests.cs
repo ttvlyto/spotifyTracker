@@ -59,6 +59,24 @@ public class TimeRangeTests
     }
 
     [Fact]
+    public void Midnight_inside_a_dst_overlap_uses_the_first_occurrence()
+    {
+        // Synthetic zone: UTC-5, DST (+1h) ends at 01:00 DST on the 1st Sunday of November,
+        // so local 2026-11-01 00:00–00:59 happens twice: first at UTC-4, then again at UTC-5.
+        var rule = TimeZoneInfo.AdjustmentRule.CreateAdjustmentRule(
+            new DateTime(2000, 1, 1), new DateTime(2099, 12, 31), TimeSpan.FromHours(1),
+            TimeZoneInfo.TransitionTime.CreateFloatingDateRule(new DateTime(1, 1, 1, 2, 0, 0), 3, 2, DayOfWeek.Sunday),
+            TimeZoneInfo.TransitionTime.CreateFloatingDateRule(new DateTime(1, 1, 1, 1, 0, 0), 11, 1, DayOfWeek.Sunday));
+        var tz = TimeZoneInfo.CreateCustomTimeZone("Test/MidnightOverlap", TimeSpan.FromHours(-5),
+            "Midnight overlap", "MST", "MDT", [rule]);
+        Assert.True(tz.IsAmbiguousTime(new DateTime(2026, 11, 1, 0, 0, 0, DateTimeKind.Unspecified)));
+
+        var r = TimeRange.LocalDates(new DateOnly(2026, 11, 1), new DateOnly(2026, 11, 1), tz);
+
+        Assert.Equal(Utc(2026, 11, 1, 4), r.StartUtc); // 00:00 at UTC-4, the earlier instant
+    }
+
+    [Fact]
     public void Today_uses_the_local_date_not_the_utc_date()
     {
         var r = TimeRange.Today(La, NowUtc);

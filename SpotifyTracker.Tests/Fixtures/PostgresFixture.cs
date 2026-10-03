@@ -4,7 +4,7 @@ using Testcontainers.PostgreSql;
 
 namespace SpotifyTracker.Tests.Fixtures;
 
-// One throwaway postgres:17 per test run. The app's queries run as spotifystats with the
+// One throwaway postgres:17.11 (schema.sql's \restrict lines need psql >= 17.6) per test run. The app's queries run as spotifystats with the
 // production column grant applied, so any query touching refresh_token fails here.
 public sealed class PostgresFixture : IAsyncLifetime
 {
@@ -21,8 +21,7 @@ public sealed class PostgresFixture : IAsyncLifetime
           ON public.users TO spotifystats;
         """;
 
-    private readonly PostgreSqlContainer _container = new PostgreSqlBuilder()
-        .WithImage("postgres:17")
+    private readonly PostgreSqlContainer _container = new PostgreSqlBuilder("postgres:17.11")
         .Build();
 
     public NpgsqlDataSource AppDataSource { get; private set; } = null!;

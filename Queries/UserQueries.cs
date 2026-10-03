@@ -15,7 +15,7 @@ public sealed class UserQueries(Db db)
                poll_enabled   AS PollEnabled,
                last_error     AS LastError
           FROM users
-         ORDER BY poll_enabled DESC, created_at ASC
+         ORDER BY poll_enabled DESC, created_at ASC, id ASC
          LIMIT 1
         """;
 

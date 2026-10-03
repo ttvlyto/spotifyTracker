@@ -59,11 +59,16 @@ public sealed record TimeRange
     }
 
     // Local midnight as UTC. If midnight doesn't exist (DST gap), use the first valid local minute after it.
+    // If it occurs twice (DST overlap), use the first occurrence.
     private static DateTime LocalMidnightToUtc(DateOnly date, TimeZoneInfo tz)
     {
         var local = date.ToDateTime(TimeOnly.MinValue, DateTimeKind.Unspecified);
         while (tz.IsInvalidTime(local))
             local = local.AddMinutes(1);
+        // Ambiguous midnight (DST overlap): ConvertTimeToUtc picks standard time, the later instant.
+        // The first occurrence is the one with the larger offset.
+        if (tz.IsAmbiguousTime(local))
+            return DateTime.SpecifyKind(local - tz.GetAmbiguousTimeOffsets(local).Max(), DateTimeKind.Utc);
         return TimeZoneInfo.ConvertTimeToUtc(local, tz);
     }
 

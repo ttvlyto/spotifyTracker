@@ -17,6 +17,7 @@ public class DbErrorsTests
     [Theory]
     [InlineData("08006")] // connection failure
     [InlineData("57P01")] // admin shutdown
+    [InlineData("57P02")] // crash shutdown
     [InlineData("57P03")] // cannot connect now
     [InlineData("53300")] // too many connections
     public void Server_side_availability_errors_are_outages(string sqlState) =>

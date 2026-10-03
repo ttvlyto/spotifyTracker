@@ -6,5 +6,5 @@ obj/
 # database dumps contain real data and the OAuth refresh token
 *.dump
 *.sql.gz
-# holds a plaintext DB password until it moves to user secrets (foundation spec)
+# kept local-only; secrets live in user secrets
 appsettings.Development.json
