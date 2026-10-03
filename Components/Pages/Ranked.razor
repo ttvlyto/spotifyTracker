@@ -1,0 +1,112 @@
+@page "/history/{List}"
+@using System.Globalization
+@using SpotifyTracker.Data
+@inject UserContext UserContext
+@inject StatsQueries Stats
+@inject NavigationManager Navigation
+@inject ILogger<Ranked> Logger
+
+<PageTitle>@_title</PageTitle>
+
+<h1>@_title</h1>
+
+@if (_state == LoadState.NoUser)
+{
+    <p class="text-warning">No Spotify user found in the database. Has the poller run?</p>
+}
+else if (_state == LoadState.Unavailable)
+{
+    <p class="text-danger">Can't reach the database right now. Try reloading.</p>
+}
+else if (_state == LoadState.Ready)
+{
+    var range = _range!;
+    var ranked = _page!;
+
+    <div class="stats-toolbar">
+        <RangePicker Range="range" Action="@($"/history/{List}")" PresetHref="@(key => Links.Ranked(List, range with { Key = key }))" />
+    </div>
+
+    if (range.Notice is { } notice)
+    {
+        <p class="text-warning">@notice</p>
+    }
+
+    if (ranked.Items.Count == 0 && ranked.Page > 1)
+    {
+        <p>No more results. <a href="@Links.Ranked(List, range)">Back to page 1</a></p>
+    }
+    else
+    {
+        <TopList Title="@_title" Items="ranked.Items" Kind="_kind" FirstRank="ranked.FirstRank" />
+        <nav class="pager" aria-label="Pages">
+            @if (ranked.Page > 1)
+            {
+                <a href="@Links.Ranked(List, range, ranked.Page - 1)">Previous</a>
+            }
+            <span>Page @ranked.Page of @ranked.PageCount</span>
+            @if (ranked.Page < ranked.PageCount)
+            {
+                <a href="@Links.Ranked(List, range, ranked.Page + 1)">Next</a>
+            }
+        </nav>
+    }
+}
+
+@code {
+    private enum LoadState { Loading, NoUser, Unavailable, Ready }
+
+    [Parameter] public string List { get; set; } = "";
+    [SupplyParameterFromQuery(Name = "range")] public string? RangeKey { get; set; }
+    [SupplyParameterFromQuery] public string? From { get; set; }
+    [SupplyParameterFromQuery] public string? To { get; set; }
+    [SupplyParameterFromQuery(Name = "page")] public string? PageText { get; set; }
+
+    private const int MaxPage = 100000;
+
+    private LoadState _state = LoadState.Loading;
+    private RangeSelection? _range;
+    private RankedPage? _page;
+    private string _title = "";
+    private ItemKind _kind;
+
+    protected override async Task OnInitializedAsync()
+    {
+        (_title, _kind) = List switch
+        {
+            "tracks" => ("All tracks", ItemKind.Track),
+            "artists" => ("All artists", ItemKind.Artist),
+            "albums" => ("All albums", ItemKind.Album),
+            _ => ("", ItemKind.Track),
+        };
+        if (_title == "")
+        {
+            Navigation.NotFound();
+            return;
+        }
+
+        try
+        {
+            var user = await UserContext.EnsureLoadedAsync();
+            var firstPlay = await Stats.GetFirstPlayAtAsync(user.Id);
+            _range = RangeSelection.Parse(RangeKey, From, To, UserContext.TimeZone, DateTime.UtcNow, firstPlay);
+            var number = int.TryParse(PageText, NumberStyles.None, CultureInfo.InvariantCulture, out var n) ? Math.Clamp(n, 1, MaxPage) : 1;
+            _page = _kind switch
+            {
+                ItemKind.Track => await Stats.GetTopTracksPageAsync(user.Id, _range.Range, number),
+                ItemKind.Artist => await Stats.GetTopArtistsPageAsync(user.Id, _range.Range, number),
+                _ => await Stats.GetTopAlbumsPageAsync(user.Id, _range.Range, number),
+            };
+            _state = LoadState.Ready;
+        }
+        catch (NoUserException)
+        {
+            _state = LoadState.NoUser;
+        }
+        catch (Exception ex) when (DbErrors.IsUnavailable(ex))
+        {
+            Logger.LogError(ex, "Database unavailable while loading a ranked list");
+            _state = LoadState.Unavailable;
+        }
+    }
+}
