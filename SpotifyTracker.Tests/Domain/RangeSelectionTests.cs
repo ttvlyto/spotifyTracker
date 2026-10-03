@@ -29,6 +29,14 @@ public class RangeSelectionTests
     }
 
     [Fact]
+    public void Every_selection_carries_the_local_today()
+    {
+        Assert.Equal(new DateOnly(2026, 10, 2), Parse("month").Today);
+        Assert.Equal(new DateOnly(2026, 10, 2), Parse("bogus").Today);
+        Assert.Equal(new DateOnly(2026, 10, 2), Parse(from: "2026-09-01", to: "2026-09-30").Today);
+    }
+
+    [Fact]
     public void Today_is_the_local_day()
     {
         var s = Parse("today");

@@ -14,6 +14,8 @@ public class ThemeCssTests
         Assert.Contains("--text-muted:#a6adc8", css);
         Assert.Contains("--chart-bar:#89b4fa", css);
         Assert.Contains("color-scheme:dark", css);
-        Assert.Equal(9, css.Split("--").Length - 1);
+        Assert.Contains("--bs-body-bg:var(--surface)", css);
+        var tokens = new[] { "surface", "surface-raised", "border", "text", "text-muted", "accent", "chart-bar", "warning", "danger" };
+        Assert.Equal(9, tokens.Count(t => css.Contains($"--{t}:#")));
     }
 }

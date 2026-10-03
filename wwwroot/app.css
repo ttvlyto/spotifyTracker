@@ -11,13 +11,22 @@ a, .btn-link {
 }
 
 .btn-primary {
+    --bs-btn-color: var(--surface);
+    --bs-btn-bg: var(--accent);
+    --bs-btn-border-color: var(--accent);
+    --bs-btn-hover-color: var(--surface);
+    --bs-btn-hover-bg: var(--accent);
+    --bs-btn-hover-border-color: var(--accent);
+    --bs-btn-active-color: var(--surface);
+    --bs-btn-active-bg: var(--accent);
+    --bs-btn-active-border-color: var(--accent);
     color: var(--surface);
     background-color: var(--accent);
     border-color: var(--accent);
 }
 
 .btn:focus, .btn:active:focus, .btn-link.nav-link:focus, .form-control:focus, .form-check-input:focus {
-  box-shadow: 0 0 0 0.1rem white, 0 0 0 0.25rem #258cfb;
+  box-shadow: 0 0 0 0.1rem var(--surface), 0 0 0 0.25rem var(--accent);
 }
 
 .content {
@@ -72,10 +81,22 @@ h1:focus {
     --bs-table-bg: transparent;
     --bs-table-border-color: var(--border);
 }
-.btn-outline-primary { color: var(--text); border-color: var(--accent); }
+.btn-outline-primary {
+    --bs-btn-color: var(--text);
+    --bs-btn-border-color: var(--accent);
+    --bs-btn-hover-bg: var(--accent);
+    --bs-btn-active-bg: var(--accent);
+    --bs-btn-hover-border-color: var(--accent);
+    --bs-btn-hover-color: var(--surface);
+    --bs-btn-active-color: var(--surface);
+    color: var(--text);
+    border-color: var(--accent);
+}
+.btn-link { --bs-btn-color: var(--text); --bs-btn-hover-color: var(--text); }
 .btn-outline-primary:hover, .btn-outline-primary:focus { color: var(--surface); background-color: var(--accent); border-color: var(--accent); }
 .alert-warning { color: var(--text); background-color: var(--surface-raised); border: 1px solid var(--warning); }
 .form-control, .form-select { color: var(--text); background-color: var(--surface-raised); border-color: var(--border); }
+.form-control:focus, .form-select:focus { color: var(--text); background-color: var(--surface-raised); border-color: var(--accent); }
 .card-raised { background-color: var(--surface-raised); border: 1px solid var(--border); border-radius: 8px; padding: 0.75rem 1rem; }
 
 /* Dashboard (Components/Stats). Colors come only from theme variables. */

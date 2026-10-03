@@ -146,6 +146,11 @@ public sealed class StatsQueries(Db db)
     private static object TopArgs(Guid userId, TimeRange range, int limit) =>
         new { userId, startUtc = range.StartUtc, endUtc = range.EndUtc, limit = Math.Clamp(limit, 1, MaxLimit) };
 
+    public static string IanaId(TimeZoneInfo tz) =>
+        tz.HasIanaId ? tz.Id
+        : TimeZoneInfo.TryConvertWindowsIdToIanaId(tz.Id, out var iana) ? iana
+        : tz.Id;
+
     private static object ZoneArgs(Guid userId, TimeRange range, TimeZoneInfo tz) =>
-        new { userId, startUtc = range.StartUtc, endUtc = range.EndUtc, tz = tz.Id };
+        new { userId, startUtc = range.StartUtc, endUtc = range.EndUtc, tz = IanaId(tz) };
 }

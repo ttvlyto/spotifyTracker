@@ -44,6 +44,25 @@ public class DashboardFlowTests(PostgresFixture pg) : AppTestBase(pg)
     }
 
     [Fact]
+    public async Task This_month_round_trips_through_the_custom_form()
+    {
+        var client = await SignedInAsync("main-user", MainPin);
+        var html = await (await client.GetAsync("/dashboard?range=month")).Content.ReadAsStringAsync();
+
+        var from = System.Text.RegularExpressions.Regex.Match(html, "name=\"from\"[^>]*value=\"([^\"]*)\"|value=\"([^\"]*)\"[^>]*name=\"from\"");
+        var to = System.Text.RegularExpressions.Regex.Match(html, "name=\"to\"[^>]*value=\"([^\"]*)\"|value=\"([^\"]*)\"[^>]*name=\"to\"");
+        var fromValue = from.Groups[1].Success ? from.Groups[1].Value : from.Groups[2].Value;
+        var toValue = to.Groups[1].Success ? to.Groups[1].Value : to.Groups[2].Value;
+
+        var today = DateOnly.FromDateTime(TimeZoneInfo.ConvertTimeFromUtc(DateTime.UtcNow, TimeZoneInfo.FindSystemTimeZoneById("America/Los_Angeles")));
+        Assert.True(DateOnly.ParseExact(toValue, "yyyy-MM-dd") <= today, $"to={toValue} is after today {today}");
+        Assert.Contains("max=\"", html);
+
+        var next = await TextOf(await client.GetAsync($"/dashboard?from={fromValue}&to={toValue}"));
+        Assert.DoesNotContain("Invalid range, showing last 30 days", next);
+    }
+
+    [Fact]
     public async Task Tabs_view_shows_only_the_selected_tab_and_is_remembered()
     {
         var client = await SignedInAsync("main-user", MainPin);

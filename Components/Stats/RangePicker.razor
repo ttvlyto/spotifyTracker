@@ -9,9 +9,9 @@
         }
     </nav>
     <form method="get" action="/dashboard" class="range-custom">
-        <input type="date" name="from" value="@Date(State.Range.FromLocal)" aria-label="From" class="form-control form-control-sm" />
+        <input type="date" name="from" value="@Date(State.Range.FromLocal)" max="@Date(State.Range.Today)" aria-label="From" class="form-control form-control-sm" />
         <span>–</span>
-        <input type="date" name="to" value="@Date(State.Range.ToLocal)" aria-label="To" class="form-control form-control-sm" />
+        <input type="date" name="to" value="@Date(Earlier(State.Range.ToLocal, State.Range.Today))" max="@Date(State.Range.Today)" aria-label="To" class="form-control form-control-sm" />
         @if (State.View == DashboardState.TabsView && State.Tab != DashboardState.OverviewTab)
         {
             <input type="hidden" name="tab" value="@State.Tab" />
@@ -22,6 +22,8 @@
 
 @code {
     [Parameter, EditorRequired] public DashboardState State { get; set; } = default!;
+
+    private static DateOnly Earlier(DateOnly a, DateOnly b) => a < b ? a : b;
 
     private static string Date(DateOnly date) => date.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
 }

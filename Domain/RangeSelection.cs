@@ -6,6 +6,8 @@ namespace SpotifyTracker.Domain;
 // (?from=2026-09-01&to=2026-09-30, both inclusive). Anything invalid falls back to the last 30 days with a notice.
 public sealed record RangeSelection(TimeRange Range, string Key, string Label, string? Notice, DateOnly FromLocal, DateOnly ToLocal)
 {
+    public DateOnly Today { get; init; }
+
     public const string DefaultKey = "30d";
     public const string CustomKey = "custom";
     public const string InvalidNotice = "Invalid range, showing last 30 days";
@@ -28,10 +30,10 @@ public sealed record RangeSelection(TimeRange Range, string Key, string Label, s
         var today = DateOnly.FromDateTime(TimeZoneInfo.ConvertTimeFromUtc(nowUtc, tz));
 
         if (!string.IsNullOrEmpty(range))
-            return Preset(range, today, tz, firstPlayUtc) ?? Invalid(today, tz);
+            return (Preset(range, today, tz, firstPlayUtc) ?? Invalid(today, tz)) with { Today = today };
         if (!string.IsNullOrEmpty(from) || !string.IsNullOrEmpty(to))
-            return Custom(from, to, today, tz) ?? Invalid(today, tz);
-        return Preset(DefaultKey, today, tz, firstPlayUtc)!;
+            return (Custom(from, to, today, tz) ?? Invalid(today, tz)) with { Today = today };
+        return Preset(DefaultKey, today, tz, firstPlayUtc)! with { Today = today };
     }
 
     private static RangeSelection? Preset(string key, DateOnly today, TimeZoneInfo tz, DateTime? firstPlayUtc)

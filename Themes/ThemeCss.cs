@@ -11,7 +11,8 @@ public static partial class ThemeCss
 
     public static string Variables(Theme theme) =>
         string.Join(";", theme.Colors.All().Select(c => $"{CssName(c.Name)}:{c.Value}"))
-        + $";color-scheme:{(theme.Dark ? "dark" : "light")}";
+        + $";color-scheme:{(theme.Dark ? "dark" : "light")}"
+        + ";--bs-body-bg:var(--surface);--bs-body-color:var(--text);--bs-border-color:var(--border);--bs-secondary-color:var(--text-muted)";
 
     public static string RootRule(Theme theme) => ":root{" + Variables(theme) + "}";
 

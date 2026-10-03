@@ -36,20 +36,21 @@ public sealed class ThemeCatalog(IConfiguration configuration, ILogger<ThemeCata
     private (IReadOnlyList<Theme> Valid, Theme Default) Load()
     {
         var section = configuration.GetSection(SectionName);
-        List<Theme> configured;
-        try
-        {
-            configured = section.GetSection("List").Get<List<Theme>>() ?? [];
-        }
-        catch (InvalidOperationException ex)
-        {
-            LogOnce(LogLevel.Error, $"Themes configuration could not be read ({ex.Message}); using the built-in theme");
-            return ([BuiltIn], BuiltIn);
-        }
-
         var valid = new List<Theme>();
-        foreach (var theme in configured)
+        foreach (var child in section.GetSection("List").GetChildren())
         {
+            Theme? theme;
+            try
+            {
+                theme = child.Get<Theme>();
+            }
+            catch (InvalidOperationException ex)
+            {
+                LogOnce(LogLevel.Warning, $"Theme entry {child.Key} could not be read ({ex.Message}); skipped");
+                continue;
+            }
+            if (theme is null) continue;
+
             var errors = ThemeValidator.Validate(theme, valid.Select(v => v.Id));
             if (errors.Count == 0)
                 valid.Add(theme);

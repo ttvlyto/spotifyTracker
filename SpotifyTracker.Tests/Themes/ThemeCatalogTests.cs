@@ -61,6 +61,14 @@ public class ThemeCatalogTests
     }
 
     [Fact]
+    public void One_unbindable_theme_does_not_drop_the_others()
+    {
+        var settings = Merge(ThemeSettings(0, ThemeValidatorTests.Valid("one")), ThemeSettings(1, ThemeValidatorTests.Valid("two")));
+        settings["Themes:List:1:Dark"] = "maybe";
+        Assert.Equal(new[] { "one" }, Catalog(settings).Valid.Select(t => t.Id));
+    }
+
+    [Fact]
     public void Invalid_and_duplicate_themes_are_excluded()
     {
         var broken = ThemeValidatorTests.Valid("broken") with { Colors = ThemeCatalog.BuiltIn.Colors with { Surface = "nope" } };

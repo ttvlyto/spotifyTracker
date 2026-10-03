@@ -22,6 +22,25 @@ public class StatsQueriesTests(PostgresFixture pg)
     }
 
     [Fact]
+    public async Task A_play_exactly_on_a_range_boundary_counts_once()
+    {
+        // main-user has a play at 2026-09-20 18:15:00Z: the start is inclusive, the end exclusive.
+        var before = await Stats.GetSummaryAsync(Seed.MainUserId, new TimeRange(Utc(18, 0), Utc(18, 15)));
+        var after = await Stats.GetSummaryAsync(Seed.MainUserId, new TimeRange(Utc(18, 15), Utc(18, 30)));
+        Assert.Equal(3, before.Plays);
+        Assert.Equal(1, after.Plays);
+    }
+
+    private static DateTime Utc(int hour, int minute) => new(2026, 9, 20, hour, minute, 0, DateTimeKind.Utc);
+
+    [Fact]
+    public void IanaId_maps_windows_ids_and_keeps_iana_ones()
+    {
+        Assert.Equal("America/Los_Angeles", StatsQueries.IanaId(TimeZoneInfo.FindSystemTimeZoneById("Pacific Standard Time")));
+        Assert.Equal("America/Los_Angeles", StatsQueries.IanaId(La));
+    }
+
+    [Fact]
     public async Task Top_tracks_rank_by_plays_then_listening_time()
     {
         var top = await Stats.GetTopTracksAsync(Seed.MainUserId, September, 10);

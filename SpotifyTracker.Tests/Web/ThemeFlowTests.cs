@@ -7,12 +7,12 @@ namespace SpotifyTracker.Tests.Web;
 [Collection(DbCollection.Name)]
 public class ThemeFlowTests(PostgresFixture pg) : AppTestBase(pg)
 {
-    private static async Task<HttpResponseMessage> PostThemeAsync(HttpClient client, string id, bool withToken = true)
+    private static async Task<HttpResponseMessage> PostThemeAsync(HttpClient client, string id, bool withToken = true, string returnUrl = "/profiles")
     {
         var page = await client.GetAsync("/profiles");
         var fields = withToken ? HiddenFields(await page.Content.ReadAsStringAsync()) : new Dictionary<string, string>();
         fields["id"] = id;
-        fields["returnUrl"] = "/profiles";
+        fields["returnUrl"] = returnUrl;
         return await client.PostAsync("/theme", new FormUrlEncodedContent(fields));
     }
 
@@ -22,6 +22,7 @@ public class ThemeFlowTests(PostgresFixture pg) : AppTestBase(pg)
         var html = await (await NewClient().GetAsync("/profiles")).Content.ReadAsStringAsync();
         Assert.Contains("--surface:#1e1e2e", html);
         Assert.Contains("Catppuccin Latte", html); // offered in the picker
+        Assert.Contains("data-bs-theme=\"dark\"", html);
     }
 
     [Fact]
@@ -33,7 +34,12 @@ public class ThemeFlowTests(PostgresFixture pg) : AppTestBase(pg)
         var html = await (await client.GetAsync("/profiles")).Content.ReadAsStringAsync();
         Assert.Contains("--surface:#eff1f5", html);
         Assert.DoesNotContain("--surface:#1e1e2e", html);
+        Assert.Contains("data-bs-theme=\"light\"", html);
     }
+
+    [Fact]
+    public async Task Theme_post_with_a_non_local_return_url_redirects_home() =>
+        Assert.Equal("/", RedirectPath(await PostThemeAsync(NewClient(), "catppuccin-latte", returnUrl: "//evil.example")));
 
     [Fact]
     public async Task Unknown_theme_is_rejected() =>

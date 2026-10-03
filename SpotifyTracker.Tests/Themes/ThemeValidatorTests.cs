@@ -32,6 +32,7 @@ public class ThemeValidatorTests
     [Theory]
     [InlineData("")]
     [InlineData("Has Caps")]
+    [InlineData("abc\n")]
     [InlineData("this-id-is-far-too-long-to-be-accepted-ok")]
     public void A_bad_id_is_reported(string id) =>
         Assert.Contains(ThemeValidator.Validate(Valid() with { Id = id }, []),
