@@ -1,4 +1,3 @@
-using System.Globalization;
 using SpotifyTracker.Domain;
 
 namespace SpotifyTracker.Components.Stats;
@@ -21,13 +20,8 @@ public sealed record DashboardState(RangeSelection Range, string View, string Ta
         var query = new List<string>();
         if (rangeKey is not null)
             query.Add("range=" + rangeKey);
-        else if (Range.Key == RangeSelection.CustomKey)
-        {
-            query.Add("from=" + Range.FromLocal.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture));
-            query.Add("to=" + Range.ToLocal.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture));
-        }
         else
-            query.Add("range=" + Range.Key);
+            query.Add(Links.RangeQuery(Range));
 
         if (view is not null) query.Add("view=" + view);
 

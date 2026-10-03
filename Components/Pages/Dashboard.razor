@@ -28,7 +28,7 @@ else
     var ui = _ui!;
 
     <div class="stats-toolbar">
-        <RangePicker State="ui" />
+        <RangePicker Range="model.Range" Action="/dashboard" PresetHref="@(key => ui.Href(rangeKey: key))" Hidden="@TabField(ui)" />
         <ViewSwitch State="ui" />
     </div>
 
@@ -118,6 +118,9 @@ else
         }
         // Anything else (including Postgres errors about the query) goes to the /Error page.
     }
+
+    private static IReadOnlyList<(string Name, string Value)> TabField(DashboardState ui) =>
+        ui.View == DashboardState.TabsView && ui.Tab != DashboardState.OverviewTab ? [("tab", ui.Tab)] : [];
 
     private string TabClass(string tab) => _ui!.Tab == tab ? "chip active" : "chip";
 

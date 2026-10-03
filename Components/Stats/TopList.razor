@@ -1,7 +1,13 @@
 @using System.Globalization
 
 <section class="card-raised top-list">
-    <h2 class="chart-title">@Title</h2>
+    <div class="top-list-head">
+        <h2 class="chart-title">@Title</h2>
+        @if (SeeAllHref is not null)
+        {
+            <a class="see-all" href="@SeeAllHref">See all</a>
+        }
+    </div>
     @if (Items.Count == 0)
     {
         <p class="text-muted">No plays in this range.</p>
@@ -13,8 +19,15 @@
             {
                 var item = Items[i];
                 <li title="@Tooltip(item)">
-                    <span class="top-rank">@(i + 1)</span>
-                    <span class="top-name">@item.Name</span>
+                    <span class="top-rank">@(FirstRank + i)</span>
+                    @if (Kind is { } kind)
+                    {
+                        <a class="top-name" href="@Links.For(kind, item.Id)">@item.Name</a>
+                    }
+                    else
+                    {
+                        <span class="top-name">@item.Name</span>
+                    }
                     @if (item.Detail is not null)
                     {
                         <span class="top-detail">@item.Detail</span>
@@ -30,6 +43,9 @@
 @code {
     [Parameter, EditorRequired] public string Title { get; set; } = "";
     [Parameter, EditorRequired] public IReadOnlyList<TopItem> Items { get; set; } = [];
+    [Parameter] public ItemKind? Kind { get; set; }
+    [Parameter] public string? SeeAllHref { get; set; }
+    [Parameter] public int FirstRank { get; set; } = 1;
 
     private int Max => Items.Count == 0 ? 0 : Items.Max(i => i.Plays);
 

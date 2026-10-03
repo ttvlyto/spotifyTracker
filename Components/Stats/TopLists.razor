@@ -1,7 +1,7 @@
 <div class="top-lists">
-    <TopList Title="Top tracks" Items="Model.TopTracks" />
-    <TopList Title="Top artists" Items="Model.TopArtists" />
-    <TopList Title="Top albums" Items="Model.TopAlbums" />
+    <TopList Title="Top tracks" Items="Model.TopTracks" Kind="ItemKind.Track" SeeAllHref="@Links.Ranked("tracks", Model.Range)" />
+    <TopList Title="Top artists" Items="Model.TopArtists" Kind="ItemKind.Artist" SeeAllHref="@Links.Ranked("artists", Model.Range)" />
+    <TopList Title="Top albums" Items="Model.TopAlbums" Kind="ItemKind.Album" SeeAllHref="@Links.Ranked("albums", Model.Range)" />
 </div>
 
 @code {

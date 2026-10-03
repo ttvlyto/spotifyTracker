@@ -140,3 +140,10 @@ h1:focus {
 .theme-try-color input[type=color] { width: 2.5rem; height: 2rem; padding: 0; border: 1px solid var(--border); background: none; }
 .theme-preview { display: grid; gap: 0.75rem; padding: 1rem; border-radius: 8px; background: var(--surface); color: var(--text); border: 1px solid var(--border); }
 .theme-json { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.85rem; }
+
+/* Links in lists and tables */
+.top-list-head { display: flex; justify-content: space-between; align-items: baseline; gap: 0.5rem; }
+.see-all { font-size: 0.85rem; color: var(--text-muted); }
+a.top-name { color: var(--text); text-decoration: none; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+a.top-name:hover, .table a:hover { text-decoration: underline; }
+.table a { color: var(--text); text-decoration: none; }

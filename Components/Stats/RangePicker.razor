@@ -4,24 +4,27 @@
     <nav class="chips" aria-label="Time range">
         @foreach (var (key, label) in RangeSelection.Presets)
         {
-            <a class="chip @(State.Range.Key == key ? "active" : "")" href="@State.Href(rangeKey: key)"
-               aria-current="@(State.Range.Key == key ? "page" : null)">@label</a>
+            <a class="chip @(Range.Key == key ? "active" : "")" href="@PresetHref(key)"
+               aria-current="@(Range.Key == key ? "page" : null)">@label</a>
         }
     </nav>
-    <form method="get" action="/dashboard" class="range-custom">
-        <input type="date" name="from" value="@Date(State.Range.FromLocal)" max="@Date(State.Range.Today)" aria-label="From" class="form-control form-control-sm" />
+    <form method="get" action="@Action" class="range-custom">
+        <input type="date" name="from" value="@Date(Range.FromLocal)" max="@Date(Range.Today)" aria-label="From" class="form-control form-control-sm" />
         <span>–</span>
-        <input type="date" name="to" value="@Date(Earlier(State.Range.ToLocal, State.Range.Today))" max="@Date(State.Range.Today)" aria-label="To" class="form-control form-control-sm" />
-        @if (State.View == DashboardState.TabsView && State.Tab != DashboardState.OverviewTab)
+        <input type="date" name="to" value="@Date(Earlier(Range.ToLocal, Range.Today))" max="@Date(Range.Today)" aria-label="To" class="form-control form-control-sm" />
+        @foreach (var (name, value) in Hidden)
         {
-            <input type="hidden" name="tab" value="@State.Tab" />
+            <input type="hidden" name="@name" value="@value" />
         }
         <button type="submit" class="btn btn-sm btn-outline-primary">Apply</button>
     </form>
 </div>
 
 @code {
-    [Parameter, EditorRequired] public DashboardState State { get; set; } = default!;
+    [Parameter, EditorRequired] public RangeSelection Range { get; set; } = default!;
+    [Parameter, EditorRequired] public Func<string, string> PresetHref { get; set; } = default!;
+    [Parameter, EditorRequired] public string Action { get; set; } = "";
+    [Parameter] public IReadOnlyList<(string Name, string Value)> Hidden { get; set; } = [];
 
     private static DateOnly Earlier(DateOnly a, DateOnly b) => a < b ? a : b;
 
