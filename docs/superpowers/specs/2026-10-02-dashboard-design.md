@@ -46,7 +46,7 @@ The site also gets a theme system. Themes are defined as hex values in `themes.j
 | View preference | `?view=` in the URL, remembered in cookie `stv-view` | The DB is read-only. The URL wins so links stay exact. |
 | Range | `?range=` presets, or `?from=&to=` local dates, inclusive | Bookmarkable. The recap will reuse it. |
 | Default range | Last 30 days | |
-| Themes | `themes.json`, validated on load and reloaded on change | The owner edits hex values. Bad themes can't break the site. |
+| Themes | `themes.json`, format-checked on load and reloaded on change | The owner edits hex values. A typo can't break the site or inject into its styles. |
 | Theme preference | Cookie `stv-theme` | Per device. The DB is read-only. |
 | Default theme | Catppuccin Mocha. Catppuccin Latte also ships. | The owner's choice |
 | Theme playground | `/themes/try`: nothing saved, a "copy theme JSON" output | The owner's choice. No request queue is needed for a family. |
@@ -161,14 +161,15 @@ The file is loaded alongside `appsettings.json` with `reloadOnChange: true`. Sha
       { "Id": "catppuccin-latte", "Name": "Catppuccin Latte", "Dark": false,
         "Colors": { "Surface": "#eff1f5", "SurfaceRaised": "#e6e9ef", "Border": "#ccd0da",
                     "Text": "#4c4f69", "TextMuted": "#5c5f77", "Accent": "#1e66f5",
-                    "ChartBar": "#1e66f5", "Warning": "#e64553", "Danger": "#d20f39" } }
+                    "ChartBar": "#1e66f5", "Warning": "#df8e1d", "Danger": "#d20f39" } }
     ]
   }
 }
 ```
 
-- **Mocha** uses the official Catppuccin values: base, surface0, surface1, text, subtext0, blue, blue, yellow, red.
-- **Latte** uses the official values except Warning. Latte's yellow (`#df8e1d`, 2.31:1) and peach (`#fe640b`, 2.64:1) fail the 3:1 rule on Latte's base, so Latte uses maroon (`#e64553`, 3.48:1). The warning banner always carries an icon and text, so it never relies on color alone.
+Both themes use the official Catppuccin values: base, mantle (Latte) or surface0 (Mocha), surface0 (Latte) or surface1 (Mocha), text, subtext1 (Latte) or subtext0 (Mocha), blue, blue, yellow, red. The warning banner always carries an icon and text.
+
+Accessibility (WCAG) contrast is deliberately **not** enforced. This is a private family app, and the owner picks the colors.
 
 ### Color roles
 
@@ -179,31 +180,23 @@ The file is loaded alongside `appsettings.json` with `reloadOnChange: true`. Sha
 | `Border` | card borders, axis lines, gridlines |
 | `Text` | body text, and links (links are Text-colored with an Accent underline) |
 | `TextMuted` | secondary text, axis labels |
-| `Accent` | the selected chip or tab, focus rings, link underlines (non-text marks) |
+| `Accent` | the selected chip or tab, focus rings, link underlines |
 | `ChartBar` | chart columns and list bars |
-| `Warning` | gap-notice border and icon (non-text) |
+| `Warning` | gap-notice border and icon |
 | `Danger` | error text ("Wrong PIN.", "Can't reach the database…") |
 
 ### Validation (`Themes/ThemeValidator.cs`)
+
+The check is format only. It exists for safety, not accessibility: the values are written into a `<style>` block.
 
 A theme is valid when:
 - `Id` matches `^[a-z0-9-]{1,40}$` and is unique
 - `Name` is 1–40 characters
 - all 9 colors are present and match `^#[0-9a-fA-F]{6}$`
-- these WCAG contrast ratios hold:
 
-| Pair | Minimum |
-|---|---|
-| Text on Surface, and Text on SurfaceRaised | 4.5:1 |
-| TextMuted on Surface, and TextMuted on SurfaceRaised | 4.5:1 |
-| Danger on Surface | 4.5:1 |
-| Accent on Surface | 3:1 |
-| ChartBar on Surface, and ChartBar on SurfaceRaised | 3:1 |
-| Warning on Surface | 3:1 |
+No contrast rules are applied.
 
-`Themes/Contrast.cs` computes WCAG 2.x relative luminance and contrast ratios. The validator, the playground and the tests all share it.
-
-- **Invalid themes** are excluded. Each failure logs one warning naming the theme ID and the exact failure, for example `"Theme 'x': TextMuted #6c7086 on Surface #1e1e2e is 3.4:1, needs 4.5:1"`. Each distinct message is logged once.
+- **Invalid themes** are excluded. Each failure logs one warning naming the theme ID and the exact problem, for example `"Theme 'x': TextMuted is missing"` or `"Theme 'x': Accent 'blue' is not #rrggbb"`. Each distinct message is logged once.
 - **Missing or unparseable `themes.json`, or no valid theme at all:** the app uses a built-in fallback theme hard-coded in C#, with the Mocha values, and logs an error. A test keeps the built-in theme valid.
 - **Default theme:** `Default` must name a valid theme. Otherwise the first valid theme is used.
 
@@ -225,10 +218,10 @@ A theme is valid when:
 - **Preview panel:**
   - The preview is scoped to the panel by setting the CSS variables on its container only.
   - It renders the real `SummaryTiles`, a `TopList`, a `ColumnChart`, a `GapNotice`, a Danger message and a link, all with fixed sample data.
-  - It has a contrast table listing every rule above, its ratio and ✓ or ✗. The server computes it with `Contrast`/`ThemeValidator`.
 - **JS enhancement:**
   - `wwwroot/js/theme-try.js` is a small script that runs only on this page.
-  - On input it updates the panel's CSS variables, the contrast table (using the same WCAG formula, ported) and the JSON output instantly.
+  - On input it updates the panel's CSS variables and the JSON output instantly.
+  - It applies only values matching `^#[0-9a-fA-F]{6}$`.
   - Without JS, "Preview" does the same through a reload.
 - **Output:**
   - A read-only `<textarea>` holds the theme block in the exact `themes.json` `List` item format, with an `Id` derived from the name (lowercase, non-alphanumerics become `-`, at most 40 characters).
@@ -263,11 +256,9 @@ A theme is valid when:
   - an unknown preset
   - both forms present
 - `TimeRange.Year`.
-- `Contrast`: black on white is 21:1, a pair is 1:1, Mocha text on base ≈ 11.34:1, Latte blue on base ≈ 4.34:1.
 - `ThemeValidator`:
-  - a missing color, bad hex, bad ID, duplicate ID
-  - each contrast rule failing, with the exact message
-  - shipped Mocha and Latte pass
+  - a missing color, bad hex, bad ID, duplicate ID, and a bad name, each with the exact message
+  - the shipped Mocha and Latte pass
   - the built-in fallback passes
 - `ThemeCatalog`:
   - an invalid default falls back to the first valid theme
@@ -294,7 +285,7 @@ A theme is valid when:
 - quiet-user sees `"No plays in this range."`.
 - `POST /theme` with a valid ID sets the cookie, and the next page's `<style>` carries that theme's Surface value.
 - `POST /theme` with an unknown ID returns 400. A forged `stv-theme` cookie renders the default theme.
-- `/themes/try?surface=%23000000` renders the preview with that value and a contrast table.
+- `/themes/try?surface=%23000000` renders the preview with that value, and the JSON output contains it.
 - `/themes/try?surface=javascript:x` ignores the value.
 - `/themes/try` requires sign-in.
 
