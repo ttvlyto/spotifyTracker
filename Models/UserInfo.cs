@@ -4,6 +4,7 @@ namespace SpotifyTracker.Models;
 public sealed record UserInfo
 {
     public Guid Id { get; init; }
+    public string SpotifyId { get; init; } = "";
     public string? DisplayName { get; init; }
     public string Timezone { get; init; } = "";
     public DateTime? LastPolledAt { get; init; }
