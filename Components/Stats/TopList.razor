@@ -1,0 +1,41 @@
+@using System.Globalization
+
+<section class="card-raised top-list">
+    <h2 class="chart-title">@Title</h2>
+    @if (Items.Count == 0)
+    {
+        <p class="text-muted">No plays in this range.</p>
+    }
+    else
+    {
+        <ol class="top-list-items">
+            @for (var i = 0; i < Items.Count; i++)
+            {
+                var item = Items[i];
+                <li title="@Tooltip(item)">
+                    <span class="top-rank">@(i + 1)</span>
+                    <span class="top-name">@item.Name</span>
+                    @if (item.Detail is not null)
+                    {
+                        <span class="top-detail">@item.Detail</span>
+                    }
+                    <span class="top-bar"><span style="width: @Percent(item)%"></span></span>
+                    <span class="top-plays">@item.Plays</span>
+                </li>
+            }
+        </ol>
+    }
+</section>
+
+@code {
+    [Parameter, EditorRequired] public string Title { get; set; } = "";
+    [Parameter, EditorRequired] public IReadOnlyList<TopItem> Items { get; set; } = [];
+
+    private int Max => Items.Count == 0 ? 0 : Items.Max(i => i.Plays);
+
+    private string Percent(TopItem item) =>
+        (ChartMath.Fraction(item.Plays, Max) * 100).ToString("0.#", CultureInfo.InvariantCulture);
+
+    private static string Tooltip(TopItem item) =>
+        $"{item.Name} · {ChartMath.PlaysText(item.Plays)} · {Durations.FormatLong(item.ListeningMs)}";
+}

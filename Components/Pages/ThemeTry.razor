@@ -1,0 +1,73 @@
+@page "/themes/try"
+@inject ThemeCatalog Themes
+
+<PageTitle>Try a theme</PageTitle>
+
+<h1>Try a theme</h1>
+<p class="text-muted">
+    Pick colors and watch the preview. Nothing is saved: reloading starts again from your current theme.
+    When you like it, copy the JSON below. Send this to the owner to add it to themes.json.
+</p>
+
+<div class="theme-try">
+    <form id="theme-try" method="get" action="/themes/try" class="card-raised theme-try-form">
+        <label class="theme-try-field">Name
+            <input name="name" value="@_theme.Name" maxlength="40" class="form-control form-control-sm" />
+        </label>
+        <label class="theme-try-field">Type
+            <select name="dark" class="form-select form-select-sm">
+                <option value="true" selected="@_theme.Dark">Dark</option>
+                <option value="false" selected="@(!_theme.Dark)">Light</option>
+            </select>
+        </label>
+        @foreach (var (token, value) in _theme.Colors.All())
+        {
+            <div class="theme-try-color">
+                <label for="color-@token">@token</label>
+                <input id="color-@token" type="color" name="@ThemePlayground.QueryKey(token)" value="@value" data-token="@token" />
+                <input type="text" value="@value" data-hex-for="@token" maxlength="7" class="form-control form-control-sm" aria-label="@token hex value" />
+            </div>
+        }
+        <button type="submit" class="btn btn-primary btn-sm">Preview</button>
+    </form>
+
+    <div id="theme-preview" class="theme-preview" style="@ThemeCss.Variables(_theme)">
+        <SummaryTiles Summary="SampleSummary" />
+        <TopList Title="Top tracks" Items="SampleTracks" />
+        <ColumnChart Title="By hour of day" KeyHeader="Hour" Buckets="SampleHours" Label="ChartMath.HourLabel" TickEvery="6" />
+        <GapNotice BeforeLocal="new DateTime(2026, 9, 1, 17, 0, 0)" />
+        <p class="text-danger">Wrong PIN.</p>
+        <p><a href="/themes/try">A link</a> and some <span class="text-muted">muted text</span>.</p>
+    </div>
+</div>
+
+<h2 class="chart-title mt-3">Theme JSON</h2>
+<textarea id="theme-json" class="form-control theme-json" rows="18" readonly>@ThemePlayground.ToJson(_theme)</textarea>
+<button id="theme-copy" type="button" class="btn btn-outline-primary btn-sm mt-2">Copy</button>
+
+@code {
+    [CascadingParameter] public HttpContext HttpContext { get; set; } = default!;
+
+    private Theme _theme = ThemeCatalog.BuiltIn;
+
+    private static readonly StatsSummary SampleSummary = new() { Plays = 812, DistinctTracks = 214, DistinctArtists = 97, ListeningMs = 148_320_000 };
+
+    private static readonly IReadOnlyList<TopItem> SampleTracks =
+    [
+        new() { Id = "a", Name = "New York City Cops", Detail = "The Strokes", Plays = 23, ListeningMs = 4_853_000 },
+        new() { Id = "b", Name = "Love Natural", Detail = "Crystal Fighters", Plays = 18, ListeningMs = 3_582_000 },
+        new() { Id = "c", Name = "Still into You", Detail = "Paramore", Plays = 14, ListeningMs = 3_024_000 },
+    ];
+
+    private static readonly IReadOnlyList<Bucket> SampleHours =
+        new[] { 20, 10, 4, 2, 1, 1, 3, 12, 30, 42, 38, 35, 40, 44, 52, 58, 61, 66, 72, 85, 100, 92, 70, 41 }
+            .Select((plays, hour) => new Bucket { Key = hour, Plays = plays, ListeningMs = plays * 200_000L })
+            .ToList();
+
+    protected override void OnInitialized()
+    {
+        var current = Themes.Resolve(HttpContext.Request.Cookies[Preferences.ThemeCookie]);
+        var query = HttpContext.Request.Query;
+        _theme = ThemePlayground.Build(key => query.TryGetValue(key, out var value) ? value.ToString() : null, current);
+    }
+}

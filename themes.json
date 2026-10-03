@@ -1,0 +1,39 @@
+{
+  "Themes": {
+    "Default": "catppuccin-mocha",
+    "List": [
+      {
+        "Id": "catppuccin-mocha",
+        "Name": "Catppuccin Mocha",
+        "Dark": true,
+        "Colors": {
+          "Surface": "#1e1e2e",
+          "SurfaceRaised": "#313244",
+          "Border": "#45475a",
+          "Text": "#cdd6f4",
+          "TextMuted": "#a6adc8",
+          "Accent": "#89b4fa",
+          "ChartBar": "#89b4fa",
+          "Warning": "#f9e2af",
+          "Danger": "#f38ba8"
+        }
+      },
+      {
+        "Id": "catppuccin-latte",
+        "Name": "Catppuccin Latte",
+        "Dark": false,
+        "Colors": {
+          "Surface": "#eff1f5",
+          "SurfaceRaised": "#e6e9ef",
+          "Border": "#ccd0da",
+          "Text": "#4c4f69",
+          "TextMuted": "#5c5f77",
+          "Accent": "#1e66f5",
+          "ChartBar": "#1e66f5",
+          "Warning": "#df8e1d",
+          "Danger": "#d20f39"
+        }
+      }
+    ]
+  }
+}

@@ -24,7 +24,13 @@ public abstract partial class AppTestBase : IDisposable
 
     protected readonly AppFactory Factory;
 
-    protected AppTestBase(PostgresFixture pg) => Factory = new AppFactory(pg.AppConnectionString, TestProfiles);
+    protected readonly string ConnectionString;
+
+    protected AppTestBase(PostgresFixture pg)
+    {
+        ConnectionString = pg.AppConnectionString;
+        Factory = new AppFactory(ConnectionString, TestProfiles);
+    }
 
     public void Dispose() => Factory.Dispose();
 

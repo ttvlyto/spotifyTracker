@@ -1,0 +1,9 @@
+<div class="top-lists">
+    <TopList Title="Top tracks" Items="Model.TopTracks" />
+    <TopList Title="Top artists" Items="Model.TopArtists" />
+    <TopList Title="Top albums" Items="Model.TopAlbums" />
+</div>
+
+@code {
+    [Parameter, EditorRequired] public DashboardModel Model { get; set; } = default!;
+}

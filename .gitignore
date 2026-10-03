@@ -11,3 +11,6 @@ appsettings.Development.json
 # may hold PIN hashes
 appsettings.Production.json
 appsettings.Local*.json
+
+# brainstorm mockups and plan-execution scratch
+.superpowers/

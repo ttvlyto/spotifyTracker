@@ -1,0 +1,8 @@
+<nav class="chips view-switch" aria-label="Layout">
+    <a class="chip @(State.View == DashboardState.PageView ? "active" : "")" href="@State.Href(view: DashboardState.PageView)">One page</a>
+    <a class="chip @(State.View == DashboardState.TabsView ? "active" : "")" href="@State.Href(view: DashboardState.TabsView)">Tabs</a>
+</nav>
+
+@code {
+    [Parameter, EditorRequired] public DashboardState State { get; set; } = default!;
+}

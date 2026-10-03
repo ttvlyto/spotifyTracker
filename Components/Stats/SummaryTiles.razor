@@ -1,0 +1,9 @@
+<div class="summary-tiles">
+    <div class="card-raised tile"><b>@Durations.FormatLong(Summary.ListeningMs)</b><span>listening (approx.)</span></div>
+    <div class="card-raised tile"><b>@Summary.Plays</b><span>plays</span></div>
+    <div class="card-raised tile"><b>@Summary.DistinctTracks</b><span>different tracks</span></div>
+</div>
+
+@code {
+    [Parameter, EditorRequired] public StatsSummary Summary { get; set; } = new();
+}

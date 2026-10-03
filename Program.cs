@@ -8,11 +8,20 @@ using SpotifyTracker.Components;
 using SpotifyTracker.Data;
 using SpotifyTracker.Queries;
 using SpotifyTracker.Services;
+using SpotifyTracker.Themes;
 
 if (args is ["hash-pin", ..])
     return HashPinCommand.Run(args);
 
 var builder = WebApplication.CreateBuilder(args);
+// Owner-editable color themes. A broken file is ignored (the built-in theme is used) instead of stopping the app.
+builder.Configuration.AddJsonFile(source =>
+{
+    source.Path = "themes.json";
+    source.Optional = true;
+    source.ReloadOnChange = true;
+    source.OnLoadException = context => context.Ignore = true;
+});
 
 builder.Services.AddRazorComponents()
     .AddInteractiveServerComponents();
@@ -22,7 +31,10 @@ builder.Services.AddRazorComponents()
 builder.Services.AddSingleton(sp => NpgsqlDataSource.Create(ListeningConnectionString(sp.GetRequiredService<IConfiguration>())));
 builder.Services.AddSingleton<Db>();
 builder.Services.AddSingleton<UserQueries>();
+builder.Services.AddSingleton<ThemeCatalog>();
 builder.Services.AddSingleton<PlayQueries>();
+builder.Services.AddSingleton<StatsQueries>();
+builder.Services.AddSingleton<DashboardData>();
 builder.Services.AddHttpContextAccessor();
 builder.Services.AddScoped<UserContext>();
 
@@ -80,6 +92,23 @@ app.MapPost("/logout", async (HttpContext context) =>
     })
     .AllowAnonymous()
     .WithMetadata(new RequireAntiforgeryTokenAttribute());
+app.MapPost("/theme", async (HttpContext context, ThemeCatalog themes) =>
+    {
+        // Same explicit antiforgery enforcement as /logout.
+        if (context.Features.Get<IAntiforgeryValidationFeature>() is not { IsValid: true })
+            return Results.Text("Invalid antiforgery token.", statusCode: StatusCodes.Status400BadRequest);
+
+        var form = await context.Request.ReadFormAsync();
+        var id = form["id"].ToString();
+        if (!themes.Valid.Any(t => t.Id == id))
+            return Results.Text("Unknown theme.", statusCode: StatusCodes.Status400BadRequest);
+
+        context.Response.Cookies.Append(Preferences.ThemeCookie, id, Preferences.CookieOptions());
+        return Results.LocalRedirect(LocalUrl.OrDefault(form["returnUrl"].ToString(), "/"));
+    })
+    .AllowAnonymous()
+    .WithMetadata(new RequireAntiforgeryTokenAttribute());
+
 app.MapRazorComponents<App>()
     .AddInteractiveServerRenderMode();
 

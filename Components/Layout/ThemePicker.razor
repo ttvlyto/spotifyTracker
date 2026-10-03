@@ -1,0 +1,26 @@
+@inject ThemeCatalog Themes
+@inject NavigationManager Navigation
+
+<form method="post" action="/theme" class="theme-picker">
+    <AntiforgeryToken />
+    <input type="hidden" name="returnUrl" value="@ReturnUrl" />
+    <label for="theme-select" class="visually-hidden">Theme</label>
+    <select id="theme-select" name="id" class="form-select form-select-sm">
+        @foreach (var theme in Themes.Valid)
+        {
+            <option value="@theme.Id" selected="@(theme.Id == _current.Id)">@theme.Name</option>
+        }
+    </select>
+    <button type="submit" class="btn btn-sm btn-outline-primary">Apply</button>
+</form>
+
+@code {
+    [CascadingParameter] private HttpContext? HttpContext { get; set; }
+
+    private Theme _current = ThemeCatalog.BuiltIn;
+
+    private string ReturnUrl => "/" + Navigation.ToBaseRelativePath(Navigation.Uri);
+
+    protected override void OnInitialized() =>
+        _current = Themes.Resolve(HttpContext?.Request.Cookies[Preferences.ThemeCookie]);
+}

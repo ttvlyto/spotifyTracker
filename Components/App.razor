@@ -1,5 +1,7 @@
-﻿<!DOCTYPE html>
-<html lang="en">
+﻿@using SpotifyTracker.Themes
+@inject ThemeCatalog Themes
+<!DOCTYPE html>
+<html lang="en" data-bs-theme="@(_theme.Dark ? "dark" : "light")">
 
 <head>
     <meta charset="utf-8" />
@@ -8,6 +10,7 @@
     <ResourcePreloader />
     <link rel="stylesheet" href="@Assets["lib/bootstrap/dist/css/bootstrap.min.css"]" />
     <link rel="stylesheet" href="@Assets["app.css"]" />
+    <style>@((MarkupString)ThemeCss.RootRule(_theme))</style>
     <link rel="stylesheet" href="@Assets["SpotifyTracker.styles.css"]" />
     <ImportMap />
     <link rel="icon" type="image/png" href="favicon.png" />
@@ -17,7 +20,18 @@
 <body>
     <Routes />
     <ReconnectModal />
+    <script src="@Assets["js/theme-try.js"]" defer></script>
     <script src="@Assets["_framework/blazor.web.js"]"></script>
 </body>
 
 </html>
+
+@code {
+    [CascadingParameter] private HttpContext? HttpContext { get; set; }
+
+    // Only a validated theme from the catalog is rendered; the cookie just names one.
+    private Theme _theme = ThemeCatalog.BuiltIn;
+
+    protected override void OnInitialized() =>
+        _theme = Themes.Resolve(HttpContext?.Request.Cookies[Preferences.ThemeCookie]);
+}
