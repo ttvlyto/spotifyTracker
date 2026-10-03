@@ -1,0 +1,13 @@
+@implements IRecapView<TotalTimeModel>
+
+<p class="recap-kicker">You listened for</p>
+<p class="recap-big">@Durations.FormatLong(Model.ListeningMs)</p>
+<p>@RecapText.Count(Model.Plays, "play") · approx.</p>
+@if (Model.DaysOfMusic is { } days)
+{
+    <p>@days</p>
+}
+
+@code {
+    [Parameter, EditorRequired] public TotalTimeModel Model { get; set; } = default!;
+}

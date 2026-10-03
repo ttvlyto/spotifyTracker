@@ -1,0 +1,9 @@
+@implements IRecapView<ClockModel>
+
+<p class="recap-kicker">Your listening clock</p>
+<p class="recap-big">@Model.Label</p>
+<p>Most plays around @ChartMath.HourLabel(Model.PeakHour) · Favorite day: @ClockLabel.WeekdayPlural(Model.FavoriteWeekday)</p>
+
+@code {
+    [Parameter, EditorRequired] public ClockModel Model { get; set; } = default!;
+}

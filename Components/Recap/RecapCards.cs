@@ -1,5 +1,7 @@
 using Microsoft.AspNetCore.Components;
+using SpotifyTracker.Components.Recap.Cards;
 using SpotifyTracker.Services.Recap;
+using SpotifyTracker.Services.Recap.Cards;
 
 namespace SpotifyTracker.Components.Recap;
 
@@ -11,6 +13,12 @@ public static class RecapCards
 {
     public static readonly IReadOnlyList<RecapCardType> All =
     [
+        Card<TotalTimeCard, TotalTimeModel, TotalTimeView>(),
+        Card<ComparedCard, ComparedModel, ComparedView>(),
+        Card<TopArtistCard, TopArtistModel, TopArtistView>(),
+        Card<TopSongsCard, TopSongsModel, TopSongsView>(),
+        Card<TopAlbumCard, TopAlbumModel, TopAlbumView>(),
+        Card<ClockCard, ClockModel, ClockView>(),
     ];
 
     public static RecapCardType Card<TLoader, TModel, TView>()

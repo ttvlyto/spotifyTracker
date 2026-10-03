@@ -1,0 +1,8 @@
+@implements IRecapView<TopSongsModel>
+
+<p class="recap-kicker">Your top songs</p>
+<TopList Items="Model.Tracks" Kind="ItemKind.Track" />
+
+@code {
+    [Parameter, EditorRequired] public TopSongsModel Model { get; set; } = default!;
+}
