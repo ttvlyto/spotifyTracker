@@ -1,0 +1,12 @@
+@implements IRecapView<OutroModel>
+
+<p class="recap-big">That's your recap.</p>
+<p>
+    <a href="@($"/dashboard?{Links.RangeQuery(Model.Range)}")">See the full stats</a>
+    ·
+    <a href="@($"/history?{Links.RangeQuery(Model.Range)}")">Browse the plays</a>
+</p>
+
+@code {
+    [Parameter, EditorRequired] public OutroModel Model { get; set; } = default!;
+}

@@ -1,0 +1,9 @@
+@implements IRecapView<ComparedModel>
+
+<p class="recap-kicker">Compared with before</p>
+<p class="recap-big">@Model.Badge</p>
+<p>@Model.Text</p>
+
+@code {
+    [Parameter, EditorRequired] public ComparedModel Model { get; set; } = default!;
+}

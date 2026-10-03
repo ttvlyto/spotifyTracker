@@ -19,6 +19,7 @@ public sealed record RangeSelection(TimeRange Range, string Key, string Label, s
         ("7d", "Last 7 days"),
         ("30d", "Last 30 days"),
         ("month", "This month"),
+        ("lastmonth", "Last month"),
         ("year", "This year"),
         ("all", "All time"),
     ];
@@ -47,6 +48,7 @@ public sealed record RangeSelection(TimeRange Range, string Key, string Label, s
             "7d" => (today.AddDays(-6), today),
             "30d" => (today.AddDays(-29), today),
             "month" => (new DateOnly(today.Year, today.Month, 1), new DateOnly(today.Year, today.Month, 1).AddMonths(1).AddDays(-1)),
+            "lastmonth" => (new DateOnly(today.Year, today.Month, 1).AddMonths(-1), new DateOnly(today.Year, today.Month, 1).AddDays(-1)),
             "year" => (new DateOnly(today.Year, 1, 1), new DateOnly(today.Year, 12, 31)),
             _ => (FirstPlayDay(firstPlayUtc, today, tz), today), // "all"
         };

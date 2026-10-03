@@ -1,0 +1,9 @@
+@implements IRecapView<StreakModel>
+
+<p class="recap-kicker">Your longest streak</p>
+<p class="recap-big">@Model.Streak.Days days in a row</p>
+<p>@DateSpan.Label(Model.Streak.From, Model.Streak.To)</p>
+
+@code {
+    [Parameter, EditorRequired] public StreakModel Model { get; set; } = default!;
+}

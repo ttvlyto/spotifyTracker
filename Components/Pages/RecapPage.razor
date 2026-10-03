@@ -1,0 +1,86 @@
+@page "/recap"
+@using SpotifyTracker.Data
+@inject UserContext UserContext
+@inject StatsQueries Stats
+@inject RecapService Recap
+@inject ILogger<RecapPage> Logger
+
+<PageTitle>Recap</PageTitle>
+
+<h1>Your recap</h1>
+
+@if (_state == LoadState.NoUser)
+{
+    <p class="text-warning">No Spotify user found in the database. Has the poller run?</p>
+}
+else if (_state == LoadState.Unavailable)
+{
+    <p class="text-danger">Can't reach the database right now. Try reloading.</p>
+}
+else if (_state == LoadState.Ready)
+{
+    var range = _range!;
+    var result = _result!;
+
+    <div class="stats-toolbar">
+        <RangePicker Range="range" Action="/recap" PresetHref="@(key => "/recap?" + Links.RangeQuery(range with { Key = key }))" />
+    </div>
+
+    if (range.Notice is { } notice)
+    {
+        <p class="text-warning">@notice</p>
+    }
+
+    <section class="card-raised recap-card recap-intro">
+        <p class="recap-kicker">Recap for</p>
+        <p class="recap-big">@range.Label</p>
+        <p class="text-muted">@DateSpan.Label(range.FromLocal, range.ToLocal < range.Today ? range.ToLocal : range.Today)</p>
+    </section>
+
+    if (result.IsEmpty)
+    {
+        <p>Nothing to recap for this period yet.</p>
+    }
+    else
+    {
+        foreach (var entry in result.Cards)
+        {
+            <RecapCardHost Entry="entry" />
+        }
+    }
+}
+
+@code {
+    private enum LoadState { Loading, NoUser, Unavailable, Ready }
+
+    [SupplyParameterFromQuery(Name = "range")] public string? RangeKey { get; set; }
+    [SupplyParameterFromQuery] public string? From { get; set; }
+    [SupplyParameterFromQuery] public string? To { get; set; }
+
+    private LoadState _state = LoadState.Loading;
+    private RangeSelection? _range;
+    private RecapResult? _result;
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            var user = await UserContext.EnsureLoadedAsync();
+            var firstPlay = await Stats.GetFirstPlayAtAsync(user.Id);
+            var nowUtc = DateTime.UtcNow;
+            _range = RangeSelection.Parse(RangeKey, From, To, UserContext.TimeZone, nowUtc, firstPlay);
+            _result = await Recap.LoadAsync(user.Id, UserContext.TimeZone, _range, firstPlay, nowUtc);
+            _state = LoadState.Ready;
+        }
+        catch (NoUserException)
+        {
+            _state = LoadState.NoUser;
+        }
+        catch (Exception ex) when (DbErrors.IsUnavailable(ex))
+        {
+            Logger.LogError(ex, "Database unavailable while loading the recap");
+            _state = LoadState.Unavailable;
+        }
+        // Anything else (including Postgres errors about the query) goes to the /Error page.
+    }
+}

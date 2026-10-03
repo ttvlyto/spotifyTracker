@@ -1,0 +1,25 @@
+@implements IRecapView<TopAlbumModel>
+
+<p class="recap-kicker">Your top album</p>
+<div class="recap-feature">
+    @if (Model.ImageUrl is { } image)
+    {
+        <img class="artwork" src="@image" alt="" />
+    }
+    else
+    {
+        <div class="artwork artwork-placeholder" aria-hidden="true"></div>
+    }
+    <div>
+        <p class="recap-big"><a href="@Links.For(ItemKind.Album, Model.Album.Id)">@Model.Album.Name</a></p>
+        @if (Model.Artist is { } artist)
+        {
+            <p>by <a href="@Links.For(ItemKind.Artist, artist.Id)">@artist.Name</a></p>
+        }
+        <p>@ChartMath.PlaysText(Model.Album.Plays)</p>
+    </div>
+</div>
+
+@code {
+    [Parameter, EditorRequired] public TopAlbumModel Model { get; set; } = default!;
+}

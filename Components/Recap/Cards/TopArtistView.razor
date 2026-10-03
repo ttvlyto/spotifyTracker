@@ -1,0 +1,36 @@
+@implements IRecapView<TopArtistModel>
+
+<p class="recap-kicker">Your top artist</p>
+<div class="recap-feature">
+    @if (Model.ImageUrl is { } image)
+    {
+        <img class="artwork" src="@image" alt="" />
+    }
+    else
+    {
+        <div class="artwork artwork-placeholder" aria-hidden="true"></div>
+    }
+    <div>
+        <p class="recap-big"><a href="@Links.For(ItemKind.Artist, Model.Artist.Id)">@Model.Artist.Name</a></p>
+        <p>@ChartMath.PlaysText(Model.Artist.Plays) · @Model.SharePercent% of your plays</p>
+        @if (Model.RunnersUp.Count > 0)
+        {
+            <p class="text-muted">
+                Then:
+                @for (var i = 0; i < Model.RunnersUp.Count; i++)
+                {
+                    var runner = Model.RunnersUp[i];
+                    if (i > 0)
+                    {
+                        <span>, </span>
+                    }
+                    <a href="@Links.For(ItemKind.Artist, runner.Id)">@runner.Name</a>
+                }
+            </p>
+        }
+    </div>
+</div>
+
+@code {
+    [Parameter, EditorRequired] public TopArtistModel Model { get; set; } = default!;
+}

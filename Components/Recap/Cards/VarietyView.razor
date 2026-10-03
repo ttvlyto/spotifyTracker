@@ -1,0 +1,9 @@
+@implements IRecapView<VarietyModel>
+
+<p class="recap-kicker">Your variety</p>
+<p class="recap-big">@RecapText.Count(Model.Artists, "artist")</p>
+<p>@RecapText.Count(Model.Tracks, "song") · @RecapText.Count(Model.Albums, "album")</p>
+
+@code {
+    [Parameter, EditorRequired] public VarietyModel Model { get; set; } = default!;
+}

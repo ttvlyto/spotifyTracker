@@ -1,0 +1,12 @@
+<section class="card-raised recap-card" data-card="@Entry.Key">
+    <DynamicComponent Type="RecapCards.ViewFor(Entry.Model.GetType())" Parameters="_parameters" />
+</section>
+
+@code {
+    [Parameter, EditorRequired] public RecapEntry Entry { get; set; } = default!;
+
+    private IDictionary<string, object> _parameters = new Dictionary<string, object>();
+
+    protected override void OnParametersSet() =>
+        _parameters = new Dictionary<string, object> { ["Model"] = Entry.Model };
+}
