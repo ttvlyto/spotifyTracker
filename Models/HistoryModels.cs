@@ -36,3 +36,10 @@ public sealed record PeriodBucket
     public int Plays { get; init; }
     public long ListeningMs { get; init; }
 }
+
+// One page of a full ranked list. Ranks continue across pages.
+public sealed record RankedPage(IReadOnlyList<TopItem> Items, int Total, int Page, int PageSize)
+{
+    public int PageCount => Total == 0 ? 1 : (Total + PageSize - 1) / PageSize;
+    public int FirstRank => (Page - 1) * PageSize + 1;
+}
