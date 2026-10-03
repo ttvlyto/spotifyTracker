@@ -258,6 +258,6 @@ caching (the data is tiny).
 
 `spotify-dev` (Docker, `postgres:17`, port 5432) has a full restore of `prod.dump`
 from 2026-10-03 in database `spotify_history`, with the roles `spotify` and
-`spotifystats` as NOLOGIN. Using it for local runs is optional. The default dev
+`spotifystats` as NOLOGIN. `users.refresh_token` has been set to NULL in this copy. Using it for local runs is optional. The default dev
 connection stays the read-only prod connection in user secrets. `prod.dump` contains
 the live refresh token and is git-ignored.
