@@ -37,6 +37,7 @@ builder.Services.AddSingleton<StatsQueries>();
 builder.Services.AddSingleton<CatalogQueries>();
 builder.Services.AddSingleton<HistoryQueries>();
 builder.Services.AddSingleton<ItemQueries>();
+builder.Services.AddSingleton<RecapQueries>();
 builder.Services.AddSingleton<DashboardData>();
 builder.Services.AddSingleton<ItemDetailData>();
 builder.Services.AddHttpContextAccessor();
