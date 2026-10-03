@@ -1,4 +1,5 @@
 using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 using SpotifyTracker.Auth;
 using SpotifyTracker.Queries;
@@ -15,6 +16,33 @@ public class ProfileDirectoryTests(PostgresFixture pg)
     {
         var config = new ConfigurationBuilder().AddInMemoryCollection(settings).Build();
         return (new ProfileDirectory(new UserQueries(pg.Db), config, NullLogger<ProfileDirectory>.Instance), config);
+    }
+
+    private (ProfileDirectory Directory, IConfigurationRoot Config, CapturingLogger Logger) NewDirectoryWithCapturingLogger(Dictionary<string, string?> settings)
+    {
+        var config = new ConfigurationBuilder().AddInMemoryCollection(settings).Build();
+        var logger = new CapturingLogger();
+        return (new ProfileDirectory(new UserQueries(pg.Db), config, logger), config, logger);
+    }
+
+    private sealed class CapturingLogger : ILogger<ProfileDirectory>
+    {
+        public List<(LogLevel Level, string Message)> Entries { get; } = [];
+
+        public IDisposable? BeginScope<TState>(TState state) where TState : notnull => null;
+
+        public bool IsEnabled(LogLevel logLevel) => true;
+
+        public void Log<TState>(
+            LogLevel logLevel,
+            EventId eventId,
+            TState state,
+            Exception? exception,
+            Func<TState, Exception?, string> formatter)
+        {
+            var message = formatter(state, exception);
+            Entries.Add((logLevel, message));
+        }
     }
 
     [Fact]
@@ -92,5 +120,45 @@ public class ProfileDirectoryTests(PostgresFixture pg)
         config["Profiles:main-user:PinHash"] = "";
 
         Assert.Null(await directory.FindByUserIdAsync(Seed.MainUserId));
+    }
+
+    [Fact]
+    public async Task Warnings_fire_once_name_the_profile_and_never_include_the_hash()
+    {
+        var ghostHash = PinHasher.Hash("5678");
+        var malformedHash = "AQAAAAEAACcQ-malformed-secret";
+
+        var (directory, _, logger) = NewDirectoryWithCapturingLogger(new()
+        {
+            ["Profiles:main-user:PinHash"] = ValidHash,
+            ["Profiles:ghost-user:PinHash"] = ghostHash,
+            ["Profiles:fresh-user:PinHash"] = malformedHash,
+        });
+
+        // Call methods that trigger warnings
+        await directory.ListAsync();
+        await directory.ListAsync();
+        directory.ConfiguredHashes();
+        directory.ConfiguredHashes();
+
+        // Assert exactly 2 Warning entries
+        var warnings = logger.Entries.Where(e => e.Level == LogLevel.Warning).ToList();
+        Assert.Equal(2, warnings.Count);
+
+        // Assert messages contain the profile names
+        var warningMessages = warnings.Select(w => w.Message).ToList();
+        Assert.Contains(warningMessages, m => m.Contains("fresh-user"));
+        Assert.Contains(warningMessages, m => m.Contains("ghost-user"));
+
+        // Assert no warning contains any hash
+        foreach (var (level, message) in logger.Entries)
+        {
+            if (level == LogLevel.Warning)
+            {
+                Assert.DoesNotContain(ghostHash, message);
+                Assert.DoesNotContain(malformedHash, message);
+                Assert.DoesNotContain(ValidHash, message);
+            }
+        }
     }
 }
