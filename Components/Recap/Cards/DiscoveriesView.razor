@@ -1,0 +1,9 @@
+@implements IRecapView<DiscoveriesModel>
+
+<p class="recap-kicker">New discoveries</p>
+<p class="recap-big">@RecapText.Count(Model.Count, "new artist")</p>
+<p>Top new find: <a href="@Links.For(ItemKind.Artist, Model.Top.Id)">@Model.Top.Name</a> · @ChartMath.PlaysText(Model.Top.Plays)</p>
+
+@code {
+    [Parameter, EditorRequired] public DiscoveriesModel Model { get; set; } = default!;
+}

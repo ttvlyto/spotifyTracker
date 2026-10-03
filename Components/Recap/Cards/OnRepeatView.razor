@@ -1,0 +1,10 @@
+@implements IRecapView<OnRepeatModel>
+@using System.Globalization
+
+<p class="recap-kicker">On repeat</p>
+<p class="recap-big"><a href="@Links.For(ItemKind.Track, Model.Repeat.Track.Id)">@Model.Repeat.Track.Name</a></p>
+<p>You played it @Model.Repeat.Track.Plays times on @Model.Repeat.Day.ToString("MMM d", CultureInfo.InvariantCulture).</p>
+
+@code {
+    [Parameter, EditorRequired] public OnRepeatModel Model { get; set; } = default!;
+}

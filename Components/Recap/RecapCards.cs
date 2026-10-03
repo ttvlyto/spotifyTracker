@@ -19,6 +19,12 @@ public static class RecapCards
         Card<TopSongsCard, TopSongsModel, TopSongsView>(),
         Card<TopAlbumCard, TopAlbumModel, TopAlbumView>(),
         Card<ClockCard, ClockModel, ClockView>(),
+        Card<BiggestDayCard, BiggestDayModel, BiggestDayView>(),
+        Card<StreakCard, StreakModel, StreakView>(),
+        Card<DiscoveriesCard, DiscoveriesModel, DiscoveriesView>(),
+        Card<OnRepeatCard, OnRepeatModel, OnRepeatView>(),
+        Card<VarietyCard, VarietyModel, VarietyView>(),
+        Card<OutroCard, OutroModel, OutroView>(),
     ];
 
     public static RecapCardType Card<TLoader, TModel, TView>()

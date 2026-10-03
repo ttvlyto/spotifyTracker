@@ -1,0 +1,14 @@
+@implements IRecapView<BiggestDayModel>
+@using System.Globalization
+
+<p class="recap-kicker">Your biggest day</p>
+<p class="recap-big">@Model.Day.Day.ToString("dddd, MMM d", CultureInfo.InvariantCulture)</p>
+<p>@Durations.FormatLong(Model.Day.ListeningMs) · @RecapText.Count(Model.Day.Plays, "play")</p>
+@if (Model.TopTrack is { } track)
+{
+    <p>Most played: <a href="@Links.For(ItemKind.Track, track.Id)">@track.Name</a></p>
+}
+
+@code {
+    [Parameter, EditorRequired] public BiggestDayModel Model { get; set; } = default!;
+}
