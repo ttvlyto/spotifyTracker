@@ -1,0 +1,151 @@
+using SpotifyTracker.Data;
+using SpotifyTracker.Domain;
+using SpotifyTracker.Models;
+
+namespace SpotifyTracker.Queries;
+
+// Aggregates for the stats dashboard. Every query is per user and per half-open UTC range;
+// local hour and weekday grouping happens in SQL with the user's IANA timezone.
+public sealed class StatsQueries(Db db)
+{
+    public const int MaxLimit = 50;
+
+    // Same primary-artist rule as PlayQueries: position 0, lowest artist id wins, at most one row per play.
+    private const string PrimaryArtist = """
+        LEFT JOIN LATERAL (
+                SELECT ar.id, ar.name
+                  FROM track_artists ta
+                  JOIN artists ar ON ar.id = ta.artist_id
+                 WHERE ta.track_id = t.id AND ta.position = 0
+                 ORDER BY ar.id
+                 LIMIT 1
+               ) a ON true
+        """;
+
+    private const string InRange = "p.user_id = @userId AND p.played_at >= @startUtc AND p.played_at < @endUtc";
+
+    private const string TopOrder = "ORDER BY Plays DESC, ListeningMs DESC, Name ASC, Id ASC";
+
+    private const string SummarySql = $"""
+        SELECT count(*)::int                           AS Plays,
+               count(DISTINCT p.track_id)::int         AS DistinctTracks,
+               count(DISTINCT a.id)::int               AS DistinctArtists,
+               coalesce(sum(t.duration_ms), 0)::bigint AS ListeningMs
+          FROM plays p
+          JOIN tracks t ON t.id = p.track_id
+          {PrimaryArtist}
+         WHERE {InRange}
+        """;
+
+    private const string TopTracksSql = $"""
+        SELECT t.id                         AS Id,
+               t.name                       AS Name,
+               max(a.name)                  AS Detail,
+               count(*)::int                AS Plays,
+               sum(t.duration_ms)::bigint   AS ListeningMs
+          FROM plays p
+          JOIN tracks t ON t.id = p.track_id
+          {PrimaryArtist}
+         WHERE {InRange}
+         GROUP BY t.id, t.name
+         {TopOrder}
+         LIMIT @limit
+        """;
+
+    private const string TopArtistsSql = $"""
+        SELECT a.id                         AS Id,
+               a.name                       AS Name,
+               NULL::text                   AS Detail,
+               count(*)::int                AS Plays,
+               sum(t.duration_ms)::bigint   AS ListeningMs
+          FROM plays p
+          JOIN tracks t ON t.id = p.track_id
+          {PrimaryArtist}
+         WHERE {InRange}
+           AND a.id IS NOT NULL
+         GROUP BY a.id, a.name
+         {TopOrder}
+         LIMIT @limit
+        """;
+
+    // Detail = the album's most-played primary artist in the range (mode() ignores NULLs).
+    private const string TopAlbumsSql = $"""
+        SELECT al.id                                   AS Id,
+               al.name                                 AS Name,
+               mode() WITHIN GROUP (ORDER BY a.name)   AS Detail,
+               count(*)::int                           AS Plays,
+               sum(t.duration_ms)::bigint              AS ListeningMs
+          FROM plays p
+          JOIN tracks t ON t.id = p.track_id
+          JOIN albums al ON al.id = t.album_id
+          {PrimaryArtist}
+         WHERE {InRange}
+         GROUP BY al.id, al.name
+         {TopOrder}
+         LIMIT @limit
+        """;
+
+    private const string ByHourSql = $"""
+        SELECT extract(hour FROM p.played_at AT TIME ZONE @tz)::int AS Key,
+               count(*)::int                                        AS Plays,
+               coalesce(sum(t.duration_ms), 0)::bigint              AS ListeningMs
+          FROM plays p
+          JOIN tracks t ON t.id = p.track_id
+         WHERE {InRange}
+         GROUP BY 1
+        """;
+
+    private const string ByWeekdaySql = $"""
+        SELECT extract(isodow FROM p.played_at AT TIME ZONE @tz)::int AS Key,
+               count(*)::int                                          AS Plays,
+               coalesce(sum(t.duration_ms), 0)::bigint                AS ListeningMs
+          FROM plays p
+          JOIN tracks t ON t.id = p.track_id
+         WHERE {InRange}
+         GROUP BY 1
+        """;
+
+    private const string FirstPlaySql = """
+        SELECT min(played_at)
+          FROM plays
+         WHERE user_id = @userId
+        """;
+
+    public async Task<StatsSummary> GetSummaryAsync(Guid userId, TimeRange range, CancellationToken ct = default) =>
+        await db.QuerySingleOrDefaultAsync<StatsSummary>(SummarySql, Args(userId, range), ct) ?? new StatsSummary();
+
+    public Task<IReadOnlyList<TopItem>> GetTopTracksAsync(Guid userId, TimeRange range, int limit, CancellationToken ct = default) =>
+        db.QueryAsync<TopItem>(TopTracksSql, TopArgs(userId, range, limit), ct);
+
+    public Task<IReadOnlyList<TopItem>> GetTopArtistsAsync(Guid userId, TimeRange range, int limit, CancellationToken ct = default) =>
+        db.QueryAsync<TopItem>(TopArtistsSql, TopArgs(userId, range, limit), ct);
+
+    public Task<IReadOnlyList<TopItem>> GetTopAlbumsAsync(Guid userId, TimeRange range, int limit, CancellationToken ct = default) =>
+        db.QueryAsync<TopItem>(TopAlbumsSql, TopArgs(userId, range, limit), ct);
+
+    public async Task<IReadOnlyList<Bucket>> GetByHourAsync(Guid userId, TimeRange range, TimeZoneInfo tz, CancellationToken ct = default) =>
+        ZeroFill(await db.QueryAsync<Bucket>(ByHourSql, ZoneArgs(userId, range, tz), ct), 0, 23);
+
+    public async Task<IReadOnlyList<Bucket>> GetByWeekdayAsync(Guid userId, TimeRange range, TimeZoneInfo tz, CancellationToken ct = default) =>
+        ZeroFill(await db.QueryAsync<Bucket>(ByWeekdaySql, ZoneArgs(userId, range, tz), ct), 1, 7);
+
+    public Task<DateTime?> GetFirstPlayAtAsync(Guid userId, CancellationToken ct = default) =>
+        db.QuerySingleOrDefaultAsync<DateTime?>(FirstPlaySql, new { userId }, ct);
+
+    public static IReadOnlyList<Bucket> ZeroFill(IEnumerable<Bucket> rows, int firstKey, int lastKey)
+    {
+        var byKey = rows.ToDictionary(r => r.Key);
+        return Enumerable.Range(firstKey, lastKey - firstKey + 1)
+            .Select(key => byKey.GetValueOrDefault(key) ?? new Bucket { Key = key })
+            .ToList();
+    }
+
+    private static object Args(Guid userId, TimeRange range) =>
+        new { userId, startUtc = range.StartUtc, endUtc = range.EndUtc };
+
+    private static object TopArgs(Guid userId, TimeRange range, int limit) =>
+        new { userId, startUtc = range.StartUtc, endUtc = range.EndUtc, limit = Math.Clamp(limit, 1, MaxLimit) };
+
+    private static object ZoneArgs(Guid userId, TimeRange range, TimeZoneInfo tz) =>
+        new { userId, startUtc = range.StartUtc, endUtc = range.EndUtc, tz = tz.Id };
+}
