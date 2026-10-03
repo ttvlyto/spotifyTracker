@@ -147,3 +147,10 @@ h1:focus {
 a.top-name { color: var(--text); text-decoration: none; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 a.top-name:hover, .table a:hover { text-decoration: underline; }
 .table a { color: var(--text); text-decoration: none; }
+
+/* Play log */
+.history-search { display: inline-flex; gap: 0.25rem; align-items: center; }
+.history-search input[type=search] { width: 16rem; max-width: 60vw; }
+.history-filters { margin: 0.5rem 0; }
+.history-filters a { margin-left: 0.25rem; text-decoration: none; color: var(--text-muted); }
+.pager { display: flex; gap: 1rem; margin: 0.75rem 0; }

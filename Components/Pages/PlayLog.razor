@@ -1,0 +1,155 @@
+@page "/history"
+@using SpotifyTracker.Data
+@inject UserContext UserContext
+@inject HistoryQueries History
+@inject CatalogQueries Catalog
+@inject StatsQueries Stats
+@inject ILogger<PlayLog> Logger
+
+<PageTitle>History</PageTitle>
+
+<h1>History</h1>
+
+@if (_state == LoadState.NoUser)
+{
+    <p class="text-warning">No Spotify user found in the database. Has the poller run?</p>
+}
+else if (_state == LoadState.Unavailable)
+{
+    <p class="text-danger">Can't reach the database right now. Try reloading.</p>
+}
+else if (_state == LoadState.Ready)
+{
+    var ui = _ui!;
+    var page = _page!;
+
+    <div class="stats-toolbar">
+        <RangePicker Range="ui.Range" Action="/history" PresetHref="@(key => ui.Href(rangeKey: key))" Hidden="@ui.RangeFormFields()" />
+        <form method="get" action="/history" class="history-search">
+            <input type="search" name="q" value="@ui.Search" maxlength="@SearchText.MaxLength" placeholder="Track, artist or album" aria-label="Search" class="form-control form-control-sm" />
+            @foreach (var (name, value) in ui.SearchFormFields())
+            {
+                <input type="hidden" name="@name" value="@value" />
+            }
+            <button type="submit" class="btn btn-sm btn-outline-primary">Search</button>
+        </form>
+    </div>
+
+    if (ui.Range.Notice is { } rangeNotice)
+    {
+        <p class="text-warning">@rangeNotice</p>
+    }
+    foreach (var notice in _notices)
+    {
+        <p class="text-warning">@notice</p>
+    }
+
+    if (ui.Filters.Count > 0)
+    {
+        <div class="chips history-filters">
+            @foreach (var filter in ui.Filters)
+            {
+                <span class="chip active">@ChipLabel(filter) <a href="@ui.Href(without: filter.Kind)" aria-label="Remove filter">✕</a></span>
+            }
+        </div>
+    }
+
+    if (page.Plays.Count == 0)
+    {
+        <p>@(_hasCursor ? "No more plays." : "No plays match.")</p>
+    }
+    else
+    {
+        <PlayTable Plays="page.Plays" ToLocal="UserContext.ToLocal" />
+    }
+
+    <nav class="pager" aria-label="Pages">
+        @if (page.HasNewer)
+        {
+            <a href="@(page.Plays.Count > 0 ? ui.Href(after: page.Plays[0].PlayedAtUtc) : ui.Href())">Newer</a>
+        }
+        @if (page.HasOlder && page.Plays.Count > 0)
+        {
+            <a href="@ui.Href(before: page.Plays[^1].PlayedAtUtc)">Older</a>
+        }
+    </nav>
+}
+else
+{
+    <p>Loading…</p>
+}
+
+@code {
+    private enum LoadState { Loading, NoUser, Unavailable, Ready }
+    private const int PageSize = 50;
+
+    [SupplyParameterFromQuery(Name = "range")] public string? RangeKey { get; set; }
+    [SupplyParameterFromQuery] public string? From { get; set; }
+    [SupplyParameterFromQuery] public string? To { get; set; }
+    [SupplyParameterFromQuery(Name = "q")] public string? Query { get; set; }
+    [SupplyParameterFromQuery] public string? Artist { get; set; }
+    [SupplyParameterFromQuery] public string? Album { get; set; }
+    [SupplyParameterFromQuery] public string? Track { get; set; }
+    [SupplyParameterFromQuery] public string? Before { get; set; }
+    [SupplyParameterFromQuery] public string? After { get; set; }
+
+    private LoadState _state = LoadState.Loading;
+    private HistoryState? _ui;
+    private PlayPage? _page;
+    private bool _hasCursor;
+    private readonly List<string> _notices = [];
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            var user = await UserContext.EnsureLoadedAsync();
+            var firstPlay = await Stats.GetFirstPlayAtAsync(user.Id);
+            var range = RangeSelection.Parse(RangeKey, From, To, UserContext.TimeZone, DateTime.UtcNow, firstPlay);
+            var search = SearchText.Normalize(Query);
+
+            var filters = new List<ItemFilter>();
+            await AddFilterAsync(filters, ItemKind.Artist, Artist, async id => (await Catalog.GetArtistAsync(id))?.Name);
+            await AddFilterAsync(filters, ItemKind.Album, Album, async id => (await Catalog.GetAlbumAsync(id))?.Name);
+            await AddFilterAsync(filters, ItemKind.Track, Track, async id => (await Catalog.GetTrackAsync(id))?.Name);
+
+            var before = Cursor.Parse(Before);
+            var after = before is null ? Cursor.Parse(After) : null;
+            _hasCursor = before is not null || after is not null;
+
+            var filter = new HistoryFilter(range.Range, search,
+                filters.FirstOrDefault(f => f.Kind == ItemKind.Artist)?.Id,
+                filters.FirstOrDefault(f => f.Kind == ItemKind.Album)?.Id,
+                filters.FirstOrDefault(f => f.Kind == ItemKind.Track)?.Id);
+            _page = await History.GetPlaysAsync(user.Id, filter, before, after, PageSize);
+            _ui = new HistoryState(range, search, filters);
+            _state = LoadState.Ready;
+        }
+        catch (NoUserException)
+        {
+            _state = LoadState.NoUser;
+        }
+        catch (Exception ex) when (DbErrors.IsUnavailable(ex))
+        {
+            Logger.LogError(ex, "Database unavailable while loading the play log");
+            _state = LoadState.Unavailable;
+        }
+    }
+
+    private async Task AddFilterAsync(List<ItemFilter> filters, ItemKind kind, string? id, Func<string, Task<string?>> lookup)
+    {
+        if (string.IsNullOrWhiteSpace(id)) return;
+        var name = await lookup(id);
+        if (name is null)
+            _notices.Add($"Unknown {Links.Path(kind)}, showing all plays");
+        else
+            filters.Add(new ItemFilter(kind, id, name));
+    }
+
+    private static string ChipLabel(ItemFilter filter) => filter.Kind switch
+    {
+        ItemKind.Artist => $"Artist: {filter.Name}",
+        ItemKind.Album => $"Album: {filter.Name}",
+        _ => $"Track: {filter.Name}",
+    };
+}
