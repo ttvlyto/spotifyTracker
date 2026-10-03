@@ -64,7 +64,7 @@ else if (_state == LoadState.Ready)
     }
 
     <nav class="pager" aria-label="Pages">
-        @if (page.HasNewer)
+        @if (page.HasNewer || (page.Plays.Count == 0 && _hasCursor))
         {
             <a href="@(page.Plays.Count > 0 ? ui.Href(after: page.Plays[0].PlayedAtUtc) : ui.Href())">Newer</a>
         }

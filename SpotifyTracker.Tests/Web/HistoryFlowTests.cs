@@ -91,6 +91,14 @@ public partial class HistoryFlowTests(PostgresFixture pg) : AppTestBase(pg)
     }
 
     [Fact]
+    public async Task After_cursor_past_the_newest_play_links_back_to_the_newest_page()
+    {
+        var html = await TextOf(await (await SignedInAsync()).GetAsync("/history?range=all&after=2099-01-01T00%3A00%3A00.0000000Z"));
+        Assert.Contains("No more plays.", html);
+        Assert.Equal("/history?range=all", LinkTo(html, "Newer"));
+    }
+
+    [Fact]
     public async Task Other_peoples_plays_never_appear()
     {
         var html = await TextOf(await (await SignedInAsync("fresh-user", FreshPin)).GetAsync("/history?range=all&q=song"));
