@@ -110,3 +110,12 @@ h1:focus {
 .column-chart-ticks span { white-space: nowrap; }
 .chart-peak { color: var(--text-muted); margin: 0.25rem 0; }
 .recent-plays { margin-top: 1rem; }
+
+/* Theme playground */
+.theme-try { display: grid; grid-template-columns: repeat(auto-fit, minmax(18rem, 1fr)); gap: 1rem; align-items: start; }
+.theme-try-form { display: grid; gap: 0.5rem; }
+.theme-try-field { display: grid; gap: 0.25rem; }
+.theme-try-color { display: grid; grid-template-columns: 7rem 2.5rem 1fr; gap: 0.5rem; align-items: center; }
+.theme-try-color input[type=color] { width: 2.5rem; height: 2rem; padding: 0; border: 1px solid var(--border); background: none; }
+.theme-preview { display: grid; gap: 0.75rem; padding: 1rem; border-radius: 8px; background: var(--surface); color: var(--text); border: 1px solid var(--border); }
+.theme-json { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.85rem; }
