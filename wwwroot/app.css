@@ -154,3 +154,10 @@ a.top-name:hover, .table a:hover { text-decoration: underline; }
 .history-filters { margin: 0.5rem 0; }
 .history-filters a { margin-left: 0.25rem; text-decoration: none; color: var(--text-muted); }
 .pager { display: flex; gap: 1rem; margin: 0.75rem 0; }
+
+/* Detail pages */
+.detail-header { display: flex; gap: 1rem; align-items: center; margin-bottom: 1rem; }
+.detail-header h1 { margin: 0; }
+.detail-sub { margin: 0.25rem 0; }
+.artwork { width: 96px; height: 96px; border-radius: 8px; object-fit: cover; flex: none; }
+.artwork-placeholder { background-color: var(--surface-raised); border: 1px solid var(--border); }

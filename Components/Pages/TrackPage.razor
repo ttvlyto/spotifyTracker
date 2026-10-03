@@ -1,0 +1,8 @@
+@page "/track/{Id}"
+
+<ItemDetail Kind="ItemKind.Track" Id="@Id" By="@By" />
+
+@code {
+    [Parameter] public string Id { get; set; } = "";
+    [SupplyParameterFromQuery(Name = "by")] public string? By { get; set; }
+}

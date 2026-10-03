@@ -1,0 +1,8 @@
+@page "/artist/{Id}"
+
+<ItemDetail Kind="ItemKind.Artist" Id="@Id" By="@By" />
+
+@code {
+    [Parameter] public string Id { get; set; } = "";
+    [SupplyParameterFromQuery(Name = "by")] public string? By { get; set; }
+}
