@@ -1,0 +1,148 @@
+@using System.Globalization
+@using SpotifyTracker.Data
+@inject UserContext UserContext
+@inject ItemDetailData Details
+@inject NavigationManager Navigation
+@inject ILogger<ItemDetail> Logger
+
+@if (_state == LoadState.NoUser)
+{
+    <p class="text-warning">No Spotify user found in the database. Has the poller run?</p>
+}
+else if (_state == LoadState.Unavailable)
+{
+    <p class="text-danger">Can't reach the database right now. Try reloading.</p>
+}
+else if (_state == LoadState.Ready)
+{
+    var m = _model!;
+    var h = m.Header;
+    var self = Links.For(Kind, Id);
+
+    <PageTitle>@h.Name</PageTitle>
+
+    <header class="detail-header">
+        @if (ArtworkUrl.Safe(h.ImageUrl) is { } image)
+        {
+            <img class="artwork" src="@image" alt="" />
+        }
+        else
+        {
+            <div class="artwork artwork-placeholder" aria-hidden="true"></div>
+        }
+        <div>
+            <h1>@h.Name</h1>
+            <p class="text-muted detail-sub">
+                @{ var sep = false; }
+                @if (h.Artist is not null)
+                {
+                    sep = true;
+                    @if (h.ArtistId is not null)
+                    {
+                        <a href="@Links.For(ItemKind.Artist, h.ArtistId)">@h.Artist</a>
+                    }
+                    else
+                    {
+                        <span>@h.Artist</span>
+                    }
+                }
+                @if (h.Album is not null)
+                {
+                    @if (sep) { <span> · </span> }
+                    sep = true;
+                    @if (h.AlbumId is not null)
+                    {
+                        <a href="@Links.For(ItemKind.Album, h.AlbumId)">@h.Album</a>
+                    }
+                    else
+                    {
+                        <span>@h.Album</span>
+                    }
+                }
+                @if (h.Extra is not null)
+                {
+                    <span>@(sep ? " · " : "")@h.Extra</span>
+                }
+            </p>
+            <a href="@Links.Spotify(Kind, Id)" target="_blank" rel="noopener noreferrer">Open in Spotify</a>
+        </div>
+    </header>
+
+    if (m.Stats.Plays == 0)
+    {
+        <p>You haven't played this yet.</p>
+    }
+    else
+    {
+        <div class="summary-tiles">
+            <div class="card-raised tile"><b>@m.Stats.Plays</b><span>@ChartMath.PlaysLabel(m.Stats.Plays)</span></div>
+            <div class="card-raised tile"><b>@Durations.FormatLong(m.Stats.ListeningMs)</b><span>listening (approx.)</span></div>
+            <div class="card-raised tile"><b>@Local(m.Stats.FirstPlayedUtc)</b><span>first played</span></div>
+            <div class="card-raised tile"><b>@Local(m.Stats.LastPlayedUtc)</b><span>last played</span></div>
+        </div>
+
+        <nav class="chips" aria-label="Chart period">
+            <a class="chip @(_by == Granularity.Month ? "active" : "")" href="@(self + "?by=month")">By month</a>
+            <a class="chip @(_by == Granularity.Week ? "active" : "")" href="@(self + "?by=week")">By week</a>
+        </nav>
+        <ColumnChart Title="Plays over time" KeyHeader="@(_by == Granularity.Month ? "Month" : "Week")"
+                     Buckets="_chartBuckets" Label="PeriodLabel" TickEvery="@Math.Max(1, (_chartBuckets.Count + 7) / 8)" />
+
+        if (m.TopTracks.Count > 0)
+        {
+            <TopList Title="Top tracks" Items="m.TopTracks" Kind="ItemKind.Track" />
+        }
+
+        <section class="recent-plays">
+            <h2 class="chart-title">Recent plays</h2>
+            <PlayTable Plays="m.RecentPlays" ToLocal="UserContext.ToLocal" />
+            <a href="@Links.AllPlaysOf(Kind, Id)">See all plays</a>
+        </section>
+    }
+}
+
+@code {
+    private enum LoadState { Loading, NoUser, Unavailable, Ready }
+
+    [Parameter, EditorRequired] public ItemKind Kind { get; set; }
+    [Parameter, EditorRequired] public string Id { get; set; } = "";
+    [Parameter] public string? By { get; set; }
+
+    private LoadState _state = LoadState.Loading;
+    private ItemDetailModel? _model;
+    private Granularity _by;
+    private IReadOnlyList<Bucket> _chartBuckets = [];
+
+    protected override async Task OnInitializedAsync()
+    {
+        _by = Periods.Parse(By);
+        try
+        {
+            var user = await UserContext.EnsureLoadedAsync();
+            _model = await Details.LoadAsync(user.Id, new ItemRef(Kind, Id), _by, UserContext.TimeZone, DateTime.UtcNow);
+            if (_model is null)
+            {
+                Navigation.NotFound();
+                return;
+            }
+            _chartBuckets = _model.OverTime
+                .Select((p, i) => new Bucket { Key = i, Plays = p.Plays, ListeningMs = p.ListeningMs })
+                .ToList();
+            _state = LoadState.Ready;
+        }
+        catch (NoUserException)
+        {
+            _state = LoadState.NoUser;
+        }
+        catch (Exception ex) when (DbErrors.IsUnavailable(ex))
+        {
+            Logger.LogError(ex, "Database unavailable while loading a detail page");
+            _state = LoadState.Unavailable;
+        }
+    }
+
+    private string PeriodLabel(int index) => Periods.Label(_model!.OverTime[index].Start, _by);
+
+    private string Local(DateTime? utc) =>
+        utc is { } at ? UserContext.ToLocal(at).ToString("MMM d, yyyy", CultureInfo.InvariantCulture) : "—";
+}

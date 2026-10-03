@@ -10,12 +10,13 @@ public sealed class PlayQueries(Db db)
     public const int FullPollBatch = 50;
 
     // LATERAL ... LIMIT 1 keeps one row per play even if a track has two position-0 artists.
-    private const string RecentPlaysSql = """
+    private const string RecentPlaysSql = $"""
         SELECT p.played_at    AS PlayedAtUtc,
                t.id           AS TrackId,
                t.name         AS Track,
                a.id           AS ArtistId,
                a.name         AS Artist,
+               al.id          AS AlbumId,
                al.name        AS Album,
                t.duration_ms  AS DurationMs,
                p.context_type AS ContextType,
@@ -23,14 +24,7 @@ public sealed class PlayQueries(Db db)
           FROM plays p
           JOIN tracks t ON t.id = p.track_id
           LEFT JOIN albums al ON al.id = t.album_id
-          LEFT JOIN LATERAL (
-                SELECT ar.id, ar.name
-                  FROM track_artists ta
-                  JOIN artists ar ON ar.id = ta.artist_id
-                 WHERE ta.track_id = t.id AND ta.position = 0
-                 ORDER BY ar.id
-                 LIMIT 1
-               ) a ON true
+          {SqlFragments.PrimaryArtist}
          WHERE p.user_id = @userId
          ORDER BY p.played_at DESC
          LIMIT @limit

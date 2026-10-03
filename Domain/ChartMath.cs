@@ -31,6 +31,8 @@ public static class ChartMath
 
     public static double Fraction(int value, int max) => max <= 0 ? 0 : (double)value / max;
 
+    public static string PlaysLabel(int plays) => plays == 1 ? "play" : "plays";
+
     public static string PlaysText(int plays) =>
         plays == 1 ? "1 play" : plays.ToString(CultureInfo.InvariantCulture) + " plays";
 }

@@ -1,5 +1,3 @@
-@using System.Globalization
-
 <section class="recent-plays">
     <h2 class="chart-title">Recently played</h2>
     @if (Plays.Count == 0)
@@ -8,30 +6,11 @@
     }
     else
     {
-        <table class="table">
-            <thead>
-                <tr><th>Song</th><th>Artist</th><th>Album</th><th>Length</th><th>Played</th></tr>
-            </thead>
-            <tbody>
-                @foreach (var play in Plays)
-                {
-                    <tr>
-                        <td>@play.Track</td>
-                        <td>@(play.Artist ?? "—")</td>
-                        <td>@(play.Album ?? "—")</td>
-                        <td>@Durations.FormatTrack(play.DurationMs)</td>
-                        <td>@FormatLocal(play.PlayedAtUtc)</td>
-                    </tr>
-                }
-            </tbody>
-        </table>
+        <PlayTable Plays="Plays" ToLocal="ToLocal" />
     }
 </section>
 
 @code {
     [Parameter, EditorRequired] public IReadOnlyList<PlayRow> Plays { get; set; } = [];
     [Parameter, EditorRequired] public Func<DateTime, DateTime> ToLocal { get; set; } = default!;
-
-    private string FormatLocal(DateTime utc) =>
-        ToLocal(utc).ToString("MMM d, h:mm tt", CultureInfo.InvariantCulture);
 }

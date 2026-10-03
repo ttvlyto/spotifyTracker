@@ -10,21 +10,7 @@ public sealed class StatsQueries(Db db)
 {
     public const int MaxLimit = 50;
 
-    // Same primary-artist rule as PlayQueries: position 0, lowest artist id wins, at most one row per play.
-    private const string PrimaryArtist = """
-        LEFT JOIN LATERAL (
-                SELECT ar.id, ar.name
-                  FROM track_artists ta
-                  JOIN artists ar ON ar.id = ta.artist_id
-                 WHERE ta.track_id = t.id AND ta.position = 0
-                 ORDER BY ar.id
-                 LIMIT 1
-               ) a ON true
-        """;
-
     private const string InRange = "p.user_id = @userId AND p.played_at >= @startUtc AND p.played_at < @endUtc";
-
-    private const string TopOrder = "ORDER BY Plays DESC, ListeningMs DESC, Name ASC, Id ASC";
 
     private const string SummarySql = $"""
         SELECT count(*)::int                           AS Plays,
@@ -33,7 +19,7 @@ public sealed class StatsQueries(Db db)
                coalesce(sum(t.duration_ms), 0)::bigint AS ListeningMs
           FROM plays p
           JOIN tracks t ON t.id = p.track_id
-          {PrimaryArtist}
+          {SqlFragments.PrimaryArtist}
          WHERE {InRange}
         """;
 
@@ -45,11 +31,11 @@ public sealed class StatsQueries(Db db)
                sum(t.duration_ms)::bigint   AS ListeningMs
           FROM plays p
           JOIN tracks t ON t.id = p.track_id
-          {PrimaryArtist}
+          {SqlFragments.PrimaryArtist}
          WHERE {InRange}
          GROUP BY t.id, t.name
-         {TopOrder}
-         LIMIT @limit
+         {SqlFragments.TopOrder}
+         LIMIT @limit OFFSET @offset
         """;
 
     private const string TopArtistsSql = $"""
@@ -60,12 +46,12 @@ public sealed class StatsQueries(Db db)
                sum(t.duration_ms)::bigint   AS ListeningMs
           FROM plays p
           JOIN tracks t ON t.id = p.track_id
-          {PrimaryArtist}
+          {SqlFragments.PrimaryArtist}
          WHERE {InRange}
            AND a.id IS NOT NULL
          GROUP BY a.id, a.name
-         {TopOrder}
-         LIMIT @limit
+         {SqlFragments.TopOrder}
+         LIMIT @limit OFFSET @offset
         """;
 
     // Detail = the album's most-played primary artist in the range (mode() ignores NULLs).
@@ -78,11 +64,34 @@ public sealed class StatsQueries(Db db)
           FROM plays p
           JOIN tracks t ON t.id = p.track_id
           JOIN albums al ON al.id = t.album_id
-          {PrimaryArtist}
+          {SqlFragments.PrimaryArtist}
          WHERE {InRange}
          GROUP BY al.id, al.name
-         {TopOrder}
-         LIMIT @limit
+         {SqlFragments.TopOrder}
+         LIMIT @limit OFFSET @offset
+        """;
+
+    public const int RankedPageSize = 50;
+
+    private const string CountTracksSql = $"""
+        SELECT count(DISTINCT p.track_id)::int
+          FROM plays p
+         WHERE {InRange}
+        """;
+
+    private const string CountArtistsSql = $"""
+        SELECT count(DISTINCT a.id)::int
+          FROM plays p
+          JOIN tracks t ON t.id = p.track_id
+          {SqlFragments.PrimaryArtist}
+         WHERE {InRange}
+        """;
+
+    private const string CountAlbumsSql = $"""
+        SELECT count(DISTINCT t.album_id)::int
+          FROM plays p
+          JOIN tracks t ON t.id = p.track_id
+         WHERE {InRange}
         """;
 
     private const string ByHourSql = $"""
@@ -123,6 +132,23 @@ public sealed class StatsQueries(Db db)
     public Task<IReadOnlyList<TopItem>> GetTopAlbumsAsync(Guid userId, TimeRange range, int limit, CancellationToken ct = default) =>
         db.QueryAsync<TopItem>(TopAlbumsSql, TopArgs(userId, range, limit), ct);
 
+    public Task<RankedPage> GetTopTracksPageAsync(Guid userId, TimeRange range, int page, CancellationToken ct = default) =>
+        PageAsync(TopTracksSql, CountTracksSql, userId, range, page, ct);
+
+    public Task<RankedPage> GetTopArtistsPageAsync(Guid userId, TimeRange range, int page, CancellationToken ct = default) =>
+        PageAsync(TopArtistsSql, CountArtistsSql, userId, range, page, ct);
+
+    public Task<RankedPage> GetTopAlbumsPageAsync(Guid userId, TimeRange range, int page, CancellationToken ct = default) =>
+        PageAsync(TopAlbumsSql, CountAlbumsSql, userId, range, page, ct);
+
+    private async Task<RankedPage> PageAsync(string itemsSql, string countSql, Guid userId, TimeRange range, int page, CancellationToken ct)
+    {
+        var current = Math.Max(1, page);
+        var items = await db.QueryAsync<TopItem>(itemsSql, TopArgs(userId, range, RankedPageSize, (current - 1) * RankedPageSize), ct);
+        var total = await db.QuerySingleOrDefaultAsync<int>(countSql, Args(userId, range), ct);
+        return new RankedPage(items, total, current, RankedPageSize);
+    }
+
     public async Task<IReadOnlyList<Bucket>> GetByHourAsync(Guid userId, TimeRange range, TimeZoneInfo tz, CancellationToken ct = default) =>
         ZeroFill(await db.QueryAsync<Bucket>(ByHourSql, ZoneArgs(userId, range, tz), ct), 0, 23);
 
@@ -143,8 +169,8 @@ public sealed class StatsQueries(Db db)
     private static object Args(Guid userId, TimeRange range) =>
         new { userId, startUtc = range.StartUtc, endUtc = range.EndUtc };
 
-    private static object TopArgs(Guid userId, TimeRange range, int limit) =>
-        new { userId, startUtc = range.StartUtc, endUtc = range.EndUtc, limit = Math.Clamp(limit, 1, MaxLimit) };
+    private static object TopArgs(Guid userId, TimeRange range, int limit, int offset = 0) =>
+        new { userId, startUtc = range.StartUtc, endUtc = range.EndUtc, limit = Math.Clamp(limit, 1, MaxLimit), offset };
 
     public static string IanaId(TimeZoneInfo tz) =>
         tz.HasIanaId ? tz.Id

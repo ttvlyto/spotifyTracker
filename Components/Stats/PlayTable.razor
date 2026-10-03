@@ -1,0 +1,41 @@
+@using System.Globalization
+
+<table class="table">
+    <thead>
+        <tr><th>Song</th><th>Artist</th><th>Album</th><th>Length</th><th>Played</th></tr>
+    </thead>
+    <tbody>
+        @foreach (var play in Plays)
+        {
+            <tr>
+                <td><a href="@Links.For(ItemKind.Track, play.TrackId)">@play.Track</a></td>
+                @if (play.ArtistId is not null)
+                {
+                    <td><a href="@Links.For(ItemKind.Artist, play.ArtistId)">@play.Artist</a></td>
+                }
+                else
+                {
+                    <td>—</td>
+                }
+                @if (play.AlbumId is not null)
+                {
+                    <td><a href="@Links.For(ItemKind.Album, play.AlbumId)">@play.Album</a></td>
+                }
+                else
+                {
+                    <td>—</td>
+                }
+                <td>@Durations.FormatTrack(play.DurationMs)</td>
+                <td>@FormatLocal(play.PlayedAtUtc)</td>
+            </tr>
+        }
+    </tbody>
+</table>
+
+@code {
+    [Parameter, EditorRequired] public IReadOnlyList<PlayRow> Plays { get; set; } = [];
+    [Parameter, EditorRequired] public Func<DateTime, DateTime> ToLocal { get; set; } = default!;
+
+    private string FormatLocal(DateTime utc) =>
+        ToLocal(utc).ToString("MMM d, h:mm tt", CultureInfo.InvariantCulture);
+}

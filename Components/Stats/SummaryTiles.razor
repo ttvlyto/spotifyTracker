@@ -1,6 +1,6 @@
 <div class="summary-tiles">
     <div class="card-raised tile"><b>@Durations.FormatLong(Summary.ListeningMs)</b><span>listening (approx.)</span></div>
-    <div class="card-raised tile"><b>@Summary.Plays</b><span>plays</span></div>
+    <div class="card-raised tile"><b>@Summary.Plays</b><span>@ChartMath.PlaysLabel(Summary.Plays)</span></div>
     <div class="card-raised tile"><b>@Summary.DistinctTracks</b><span>different tracks</span></div>
 </div>
 
