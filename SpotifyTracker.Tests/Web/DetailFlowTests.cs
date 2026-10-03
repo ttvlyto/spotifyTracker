@@ -68,6 +68,39 @@ public class DetailFlowTests(PostgresFixture pg) : AppTestBase(pg)
     public async Task Unknown_ids_are_not_found() =>
         Assert.Equal(HttpStatusCode.NotFound, (await (await SignedInAsync()).GetAsync("/track/nope")).StatusCode);
 
+    [Theory]
+    [InlineData("/artist/nope")]
+    [InlineData("/album/nope")]
+    public async Task Unknown_artist_and_album_ids_are_not_found(string path) =>
+        Assert.Equal(HttpStatusCode.NotFound, (await (await SignedInAsync()).GetAsync(path)).StatusCode);
+
+    [Theory]
+    [InlineData("/history/tracks")]
+    [InlineData("/track/t_full")]
+    public async Task History_pages_require_sign_in(string path) =>
+        Assert.StartsWith("/profiles", RedirectPath(await NewClient().GetAsync(path)));
+
+    [Fact]
+    public async Task A_single_play_says_play_not_plays()
+    {
+        var html = await TextOf(await (await SignedInAsync()).GetAsync("/track/t_noprimary"));
+        Assert.Contains("<b>1</b><span>play</span>", html);
+        Assert.DoesNotContain("<span>plays</span>", html);
+        Assert.Contains("<b>104</b><span>plays</span>", await TextOf(await (await SignedInAsync()).GetAsync("/track/t_full")));
+    }
+
+    [Fact]
+    public async Task Header_has_no_dangling_separator_without_a_primary_artist()
+    {
+        var html = await TextOf(await (await SignedInAsync()).GetAsync("/track/t_noprimary"));
+        var start = html.IndexOf("<p class=\"text-muted detail-sub\"", StringComparison.Ordinal);
+        Assert.True(start >= 0);
+        var end = html.IndexOf("</p>", start, StringComparison.Ordinal);
+        var sub = System.Text.RegularExpressions.Regex.Replace(html[start..end], "<[^>]+>", "").Trim();
+        Assert.StartsWith("Main Album", sub);
+        Assert.DoesNotContain("·", sub);
+    }
+
     [Fact]
     public async Task Each_person_sees_their_own_counts_for_a_shared_track()
     {

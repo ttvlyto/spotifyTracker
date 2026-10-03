@@ -33,17 +33,35 @@ else if (_state == LoadState.Ready)
         <div>
             <h1>@h.Name</h1>
             <p class="text-muted detail-sub">
-                @if (h.ArtistId is not null)
+                @{ var sep = false; }
+                @if (h.Artist is not null)
                 {
-                    <a href="@Links.For(ItemKind.Artist, h.ArtistId)">@h.Artist</a>
+                    sep = true;
+                    @if (h.ArtistId is not null)
+                    {
+                        <a href="@Links.For(ItemKind.Artist, h.ArtistId)">@h.Artist</a>
+                    }
+                    else
+                    {
+                        <span>@h.Artist</span>
+                    }
                 }
-                @if (h.AlbumId is not null)
+                @if (h.Album is not null)
                 {
-                    <span> · </span><a href="@Links.For(ItemKind.Album, h.AlbumId)">@h.Album</a>
+                    @if (sep) { <span> · </span> }
+                    sep = true;
+                    @if (h.AlbumId is not null)
+                    {
+                        <a href="@Links.For(ItemKind.Album, h.AlbumId)">@h.Album</a>
+                    }
+                    else
+                    {
+                        <span>@h.Album</span>
+                    }
                 }
                 @if (h.Extra is not null)
                 {
-                    <span> · @h.Extra</span>
+                    <span>@(sep ? " · " : "")@h.Extra</span>
                 }
             </p>
             <a href="@Links.Spotify(Kind, Id)" target="_blank" rel="noopener noreferrer">Open in Spotify</a>
@@ -57,7 +75,7 @@ else if (_state == LoadState.Ready)
     else
     {
         <div class="summary-tiles">
-            <div class="card-raised tile"><b>@m.Stats.Plays</b><span>plays</span></div>
+            <div class="card-raised tile"><b>@m.Stats.Plays</b><span>@ChartMath.PlaysLabel(m.Stats.Plays)</span></div>
             <div class="card-raised tile"><b>@Durations.FormatLong(m.Stats.ListeningMs)</b><span>listening (approx.)</span></div>
             <div class="card-raised tile"><b>@Local(m.Stats.FirstPlayedUtc)</b><span>first played</span></div>
             <div class="card-raised tile"><b>@Local(m.Stats.LastPlayedUtc)</b><span>last played</span></div>

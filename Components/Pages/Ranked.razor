@@ -38,7 +38,7 @@ else if (_state == LoadState.Ready)
     }
     else
     {
-        <TopList Title="@_title" Items="ranked.Items" Kind="_kind" FirstRank="ranked.FirstRank" />
+        <TopList Items="ranked.Items" Kind="_kind" FirstRank="ranked.FirstRank" MaxPlays="_maxPlays" />
         <nav class="pager" aria-label="Pages">
             @if (ranked.Page > 1)
             {
@@ -69,6 +69,7 @@ else if (_state == LoadState.Ready)
     private RankedPage? _page;
     private string _title = "";
     private ItemKind _kind;
+    private int? _maxPlays;
 
     protected override async Task OnInitializedAsync()
     {
@@ -91,12 +92,11 @@ else if (_state == LoadState.Ready)
             var firstPlay = await Stats.GetFirstPlayAtAsync(user.Id);
             _range = RangeSelection.Parse(RangeKey, From, To, UserContext.TimeZone, DateTime.UtcNow, firstPlay);
             var number = int.TryParse(PageText, NumberStyles.None, CultureInfo.InvariantCulture, out var n) ? Math.Clamp(n, 1, MaxPage) : 1;
-            _page = _kind switch
+            _page = await LoadPageAsync(user.Id, number);
+            if (_page.Page > 1 && _page.Items.Count > 0)
             {
-                ItemKind.Track => await Stats.GetTopTracksPageAsync(user.Id, _range.Range, number),
-                ItemKind.Artist => await Stats.GetTopArtistsPageAsync(user.Id, _range.Range, number),
-                _ => await Stats.GetTopAlbumsPageAsync(user.Id, _range.Range, number),
-            };
+                _maxPlays = (await LoadPageAsync(user.Id, 1)).Items.FirstOrDefault()?.Plays;
+            }
             _state = LoadState.Ready;
         }
         catch (NoUserException)
@@ -109,4 +109,11 @@ else if (_state == LoadState.Ready)
             _state = LoadState.Unavailable;
         }
     }
+
+    private Task<RankedPage> LoadPageAsync(Guid userId, int number) => _kind switch
+    {
+        ItemKind.Track => Stats.GetTopTracksPageAsync(userId, _range!.Range, number),
+        ItemKind.Artist => Stats.GetTopArtistsPageAsync(userId, _range!.Range, number),
+        _ => Stats.GetTopAlbumsPageAsync(userId, _range!.Range, number),
+    };
 }
