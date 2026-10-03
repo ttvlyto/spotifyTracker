@@ -161,3 +161,12 @@ a.top-name:hover, .table a:hover { text-decoration: underline; }
 .detail-sub { margin: 0.25rem 0; }
 .artwork { width: 96px; height: 96px; border-radius: 8px; object-fit: cover; flex: none; }
 .artwork-placeholder { background-color: var(--surface-raised); border: 1px solid var(--border); }
+
+/* Recap */
+.recap-card { margin-bottom: 1rem; padding: 1.5rem; }
+.recap-card p:last-child { margin-bottom: 0; }
+.recap-kicker { color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.05em; font-size: 0.8rem; margin-bottom: 0.25rem; }
+.recap-big { font-size: 2rem; font-weight: 700; line-height: 1.2; margin-bottom: 0.5rem; color: var(--accent); overflow-wrap: anywhere; }
+.recap-big a { color: inherit; }
+.recap-feature { display: flex; gap: 1rem; align-items: center; }
+.recap-card .top-list { border: none; padding: 0; background: none; }
