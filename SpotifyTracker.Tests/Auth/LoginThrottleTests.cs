@@ -76,4 +76,27 @@ public class LoginThrottleTests
         Parallel.For(0, 50, _ => t.RecordFailure("main-user"));
         Assert.True(t.IsLocked("main-user", out _));
     }
+
+    [Fact]
+    public async Task EnterAsync_serializes_attempts_for_the_same_profile()
+    {
+        var t = NewThrottle();
+        var first = await t.EnterAsync("main-user");
+
+        var second = t.EnterAsync("main-user");
+        await Task.Delay(100);
+        Assert.False(second.IsCompleted);
+
+        first.Dispose();
+        using var _ = await second.WaitAsync(TimeSpan.FromSeconds(5));
+    }
+
+    [Fact]
+    public async Task EnterAsync_does_not_block_other_profiles()
+    {
+        var t = NewThrottle();
+        using var main = await t.EnterAsync("main-user");
+
+        using var fresh = await t.EnterAsync("fresh-user").WaitAsync(TimeSpan.FromSeconds(5));
+    }
 }

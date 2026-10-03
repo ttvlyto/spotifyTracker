@@ -1,3 +1,5 @@
+using System.Collections.Concurrent;
+
 namespace SpotifyTracker.Auth;
 
 // In-memory lockout per profile: MaxFailures consecutive wrong PINs lock it for LockDuration.
@@ -9,6 +11,26 @@ public sealed class LoginThrottle(TimeProvider clock)
 
     private readonly Lock _gate = new();
     private readonly Dictionary<string, (int Failures, DateTimeOffset? LockedUntil)> _state = new(StringComparer.Ordinal);
+
+    private readonly ConcurrentDictionary<string, SemaphoreSlim> _entries = new(StringComparer.Ordinal);
+
+    // Serializes sign-in attempts for one profile, so check → verify → record can't interleave.
+    public async Task<IDisposable> EnterAsync(string profileId, CancellationToken ct = default)
+    {
+        var semaphore = _entries.GetOrAdd(profileId, _ => new SemaphoreSlim(1, 1));
+        await semaphore.WaitAsync(ct);
+        return new Releaser(semaphore);
+    }
+
+    private sealed class Releaser(SemaphoreSlim semaphore) : IDisposable
+    {
+        private int _released;
+
+        public void Dispose()
+        {
+            if (Interlocked.Exchange(ref _released, 1) == 0) semaphore.Release();
+        }
+    }
 
     public bool IsLocked(string profileId, out TimeSpan remaining)
     {

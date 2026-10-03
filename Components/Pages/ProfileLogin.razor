@@ -59,34 +59,37 @@ else if (_profile is not null)
             Navigation.NavigateTo("/profiles");
     }
 
-    // Order matters: a locked profile is refused before the PIN is even looked at.
+    // Attempts are serialized per profile. Order matters: a locked profile is refused before the PIN is even looked at.
     private async Task SubmitAsync()
     {
         if (_profile is null) return;
 
-        if (Throttle.IsLocked(_profile.SpotifyId, out var remaining))
+        using (await Throttle.EnterAsync(_profile.SpotifyId, HttpContext.RequestAborted))
         {
-            var minutes = (int)Math.Ceiling(remaining.TotalMinutes);
-            _message = $"Too many tries. Try again in {minutes} minute{(minutes == 1 ? "" : "s")}.";
-            return;
-        }
+            if (Throttle.IsLocked(_profile.SpotifyId, out var remaining))
+            {
+                var minutes = (int)Math.Ceiling(remaining.TotalMinutes);
+                _message = $"Too many tries. Try again in {minutes} minute{(minutes == 1 ? "" : "s")}.";
+                return;
+            }
 
-        var pin = Pin?.Trim();
-        if (!PinHasher.IsValidPin(pin))
-        {
-            _message = "PIN is 4–8 digits.";
-            return;
-        }
+            var pin = Pin?.Trim();
+            if (!PinHasher.IsValidPin(pin))
+            {
+                _message = "PIN is 4–8 digits.";
+                return;
+            }
 
-        if (!PinHasher.Verify(Directory.PinHashFor(_profile.SpotifyId), pin))
-        {
-            Throttle.RecordFailure(_profile.SpotifyId);
-            _message = "Wrong PIN.";
-            return;
-        }
+            if (!PinHasher.Verify(Directory.PinHashFor(_profile.SpotifyId), pin))
+            {
+                Throttle.RecordFailure(_profile.SpotifyId);
+                _message = "Wrong PIN.";
+                return;
+            }
 
-        Throttle.RecordSuccess(_profile.SpotifyId);
-        await HttpContext.SignInAsync(ProfileClaims.Scheme, ProfileClaims.CreatePrincipal(_profile));
-        Navigation.NavigateTo(LocalUrl.OrDefault(ReturnUrl, "/dashboard"));
+            Throttle.RecordSuccess(_profile.SpotifyId);
+            await HttpContext.SignInAsync(ProfileClaims.Scheme, ProfileClaims.CreatePrincipal(_profile));
+            Navigation.NavigateTo(LocalUrl.OrDefault(ReturnUrl, "/dashboard"));
+        }
     }
 }

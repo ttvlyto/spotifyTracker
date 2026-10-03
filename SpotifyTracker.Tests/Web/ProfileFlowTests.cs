@@ -85,6 +85,23 @@ public class ProfileFlowTests(PostgresFixture pg) : AppTestBase(pg)
     }
 
     [Fact]
+    public async Task Parallel_wrong_pins_count_exactly_five_failures()
+    {
+        var client = NewClient();
+        var form = await client.GetAsync("/profiles/main-user");
+        var fields = HiddenFields(await form.Content.ReadAsStringAsync());
+        fields["Pin"] = "0000";
+
+        var responses = await Task.WhenAll(Enumerable.Range(0, 10).Select(_ =>
+            client.PostAsync("/profiles/main-user", new FormUrlEncodedContent(new Dictionary<string, string>(fields)))));
+        var bodies = await Task.WhenAll(responses.Select(TextOf));
+
+        Assert.Equal(5, bodies.Count(b => b.Contains("Wrong PIN.")));
+        Assert.Equal(5, bodies.Count(b => b.Contains("Too many tries.")));
+        Assert.Contains("Too many tries.", await TextOf(await LoginAsync(client, "main-user", MainPin)));
+    }
+
+    [Fact]
     public async Task Each_person_sees_only_their_own_plays()
     {
         var main = NewClient();
