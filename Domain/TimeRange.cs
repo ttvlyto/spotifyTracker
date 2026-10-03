@@ -52,6 +52,11 @@ public sealed record TimeRange
         return LocalDates(first, first.AddMonths(1).AddDays(-1), tz);
     }
 
+    public static TimeRange ThisYear(TimeZoneInfo tz, DateTime nowUtc) => Year(LocalToday(tz, nowUtc).Year, tz);
+
+    public static TimeRange Year(int year, TimeZoneInfo tz) =>
+        LocalDates(new DateOnly(year, 1, 1), new DateOnly(year, 12, 31), tz);
+
     private static DateOnly LocalToday(TimeZoneInfo tz, DateTime nowUtc)
     {
         RequireUtc(nowUtc, nameof(nowUtc));

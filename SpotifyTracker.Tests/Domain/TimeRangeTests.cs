@@ -134,4 +134,12 @@ public class TimeRangeTests
         Assert.Throws<ArgumentException>(() =>
             TimeRange.LocalDates(new DateOnly(2026, 1, 2), new DateOnly(2026, 1, 1), La));
     }
+
+    [Fact]
+    public void Year_runs_from_local_new_year_to_the_next()
+    {
+        var r = TimeRange.Year(2026, La);
+        Assert.Equal(Utc(2026, 1, 1, 8), r.StartUtc);
+        Assert.Equal(Utc(2027, 1, 1, 8), r.EndUtc);
+    }
 }
