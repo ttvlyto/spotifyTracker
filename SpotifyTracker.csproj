@@ -6,6 +6,7 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <BlazorDisableThrowNavigationException>true</BlazorDisableThrowNavigationException>
     <UserSecretsId>c523f157-2fab-4df6-a060-8c65b88f5fd2</UserSecretsId>
+    <DefaultItemExcludes>$(DefaultItemExcludes);SpotifyTracker.Tests/**</DefaultItemExcludes>
   </PropertyGroup>
 
   <ItemGroup>
